@@ -31,6 +31,7 @@ def register_menvora_tools(mcp: FastMCP) -> None:
     if str(tools) not in sys.path:
         sys.path.insert(0, str(tools))
     try:
+        import auto_chain
         import waf
         import waf_chain
         import web_cve
@@ -61,6 +62,13 @@ def register_menvora_tools(mcp: FastMCP) -> None:
     def waf_chain(url: str) -> dict:
         """Run the WAF bypass matrix and build a chain plan from the result."""
         return waf_chain.run(url)
+
+    @mcp.tool()
+    def auto_chain(cve: str = "") -> dict:
+        """Run (or list) the auto exploit chain for a reproduced CVE PoC."""
+        if cve:
+            return auto_chain.run_chain(cve)
+        return {"chains": [str(p) for p in auto_chain.write_specs()]}
 
     @mcp.tool()
     def web_cve_lookup(cve: str) -> dict:
