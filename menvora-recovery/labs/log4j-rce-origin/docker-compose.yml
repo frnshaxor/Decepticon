@@ -1,0 +1,13 @@
+services:
+  origin:
+    build: .
+    ports:
+      - "127.0.0.1:18081:8080"
+    volumes:
+      - ./proof:/proof
+  ldap:
+    image: python:3.12-slim
+    command: python /srv/ldap_server.py
+    volumes:
+      - ./ldap_server.py:/srv/ldap_server.py:ro
+      - ./payload.ser:/payload/payload.ser:ro
