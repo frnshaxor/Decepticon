@@ -1,0 +1,331 @@
+{
+ "url": "https://app.menvorainterasia.com",
+ "generated": "20261208-210954",
+ "waf": {
+  "url": "https://app.menvorainterasia.com",
+  "ip": "46.250.227.158",
+  "status": 200,
+  "server": "LiteSpeed",
+  "class": "origin",
+  "via": ""
+ },
+ "matrix": [
+  {
+   "sig": "sqli",
+   "placement": "query",
+   "status": 404,
+   "state": "passed",
+   "len": 923
+  },
+  {
+   "sig": "sqli",
+   "placement": "header",
+   "status": 404,
+   "state": "passed",
+   "len": 923
+  },
+  {
+   "sig": "sqli",
+   "placement": "cookie",
+   "status": 404,
+   "state": "passed",
+   "len": 923
+  },
+  {
+   "sig": "sqli",
+   "placement": "path",
+   "status": 404,
+   "state": "passed",
+   "len": 923
+  },
+  {
+   "sig": "sqli",
+   "placement": "body-form",
+   "status": 404,
+   "state": "passed",
+   "len": 923
+  },
+  {
+   "sig": "sqli",
+   "placement": "body-json",
+   "status": 404,
+   "state": "passed",
+   "len": 923
+  },
+  {
+   "sig": "sqli",
+   "placement": "body-text",
+   "status": 404,
+   "state": "passed",
+   "len": 923
+  },
+  {
+   "sig": "sqli",
+   "placement": "body-xml",
+   "status": 404,
+   "state": "passed",
+   "len": 923
+  },
+  {
+   "sig": "sqli",
+   "placement": "body-chunked",
+   "status": 404,
+   "state": "passed",
+   "len": 923
+  },
+  {
+   "sig": "sqli-url",
+   "placement": "query",
+   "status": 404,
+   "state": "passed",
+   "len": 923
+  },
+  {
+   "sig": "sqli-url",
+   "placement": "header",
+   "status": 404,
+   "state": "passed",
+   "len": 923
+  },
+  {
+   "sig": "sqli-url",
+   "placement": "cookie",
+   "status": 404,
+   "state": "passed",
+   "len": 923
+  },
+  {
+   "sig": "sqli-url",
+   "placement": "path",
+   "status": 404,
+   "state": "passed",
+   "len": 923
+  },
+  {
+   "sig": "sqli-url",
+   "placement": "body-form",
+   "status": 404,
+   "state": "passed",
+   "len": 923
+  },
+  {
+   "sig": "sqli-url",
+   "placement": "body-json",
+   "status": 404,
+   "state": "passed",
+   "len": 923
+  },
+  {
+   "sig": "sqli-url",
+   "placement": "body-text",
+   "status": 404,
+   "state": "passed",
+   "len": 923
+  },
+  {
+   "sig": "sqli-url",
+   "placement": "body-xml",
+   "status": 404,
+   "state": "passed",
+   "len": 923
+  },
+  {
+   "sig": "sqli-url",
+   "placement": "body-chunked",
+   "status": 404,
+   "state": "passed",
+   "len": 923
+  },
+  {
+   "sig": "sqli-double",
+   "placement": "query",
+   "status": 404,
+   "state": "passed",
+   "len": 923
+  },
+  {
+   "sig": "sqli-double",
+   "placement": "header",
+   "status": 404,
+   "state": "passed",
+   "len": 923
+  },
+  {
+   "sig": "sqli-double",
+   "placement": "cookie",
+   "status": 404,
+   "state": "passed",
+   "len": 923
+  },
+  {
+   "sig": "sqli-double",
+   "placement": "path",
+   "status": 404,
+   "state": "passed",
+   "len": 923
+  },
+  {
+   "sig": "sqli-double",
+   "placement": "body-form",
+   "status": 404,
+   "state": "passed",
+   "len": 923
+  },
+  {
+   "sig": "sqli-double",
+   "placement": "body-json",
+   "status": 404,
+   "state": "passed",
+   "len": 923
+  },
+  {
+   "sig": "sqli-double",
+   "placement": "body-text",
+   "status": 404,
+   "state": "passed",
+   "len": 923
+  },
+  {
+   "sig": "sqli-double",
+   "placement": "body-xml",
+   "status": 404,
+   "state": "passed",
+   "len": 923
+  },
+  {
+   "sig": "sqli-double",
+   "placement": "body-chunked",
+   "status": 404,
+   "state": "passed",
+   "len": 923
+  },
+  {
+   "sig": "sqli-comment",
+   "placement": "query",
+   "status": 404,
+   "state": "passed",
+   "len": 923
+  },
+  {
+   "sig": "sqli-comment",
+   "placement": "header",
+   "status": 404,
+   "state": "passed",
+   "len": 923
+  },
+  {
+   "sig": "sqli-comment",
+   "placement": "cookie",
+   "status": 404,
+   "state": "passed",
+   "len": 923
+  },
+  {
+   "sig": "sqli-comment",
+   "placement": "path",
+   "status": 404,
+   "state": "passed",
+   "len": 923
+  },
+  {
+   "sig": "sqli-comment",
+   "placement": "body-form",
+   "status": 404,
+   "state": "passed",
+   "len": 923
+  },
+  {
+   "sig": "sqli-comment",
+   "placement": "body-json",
+   "status": 404,
+   "state": "passed",
+   "len": 923
+  },
+  {
+   "sig": "sqli-comment",
+   "placement": "body-text",
+   "status": 404,
+   "state": "passed",
+   "len": 923
+  },
+  {
+   "sig": "sqli-comment",
+   "placement": "body-xml",
+   "status": 404,
+   "state": "passed",
+   "len": 923
+  },
+  {
+   "sig": "sqli-comment",
+   "placement": "body-chunked",
+   "status": 404,
+   "state": "passed",
+   "len": 923
+  }
+ ],
+ "analysis": {
+  "sqli": {
+   "blocked": [],
+   "passed": [
+    "body-chunked",
+    "body-form",
+    "body-json",
+    "body-text",
+    "body-xml",
+    "cookie",
+    "header",
+    "path",
+    "query"
+   ],
+   "bypass_body": []
+  },
+  "sqli-comment": {
+   "blocked": [],
+   "passed": [
+    "body-chunked",
+    "body-form",
+    "body-json",
+    "body-text",
+    "body-xml",
+    "cookie",
+    "header",
+    "path",
+    "query"
+   ],
+   "bypass_body": []
+  },
+  "sqli-double": {
+   "blocked": [],
+   "passed": [
+    "body-chunked",
+    "body-form",
+    "body-json",
+    "body-text",
+    "body-xml",
+    "cookie",
+    "header",
+    "path",
+    "query"
+   ],
+   "bypass_body": []
+  },
+  "sqli-url": {
+   "blocked": [],
+   "passed": [
+    "body-chunked",
+    "body-form",
+    "body-json",
+    "body-text",
+    "body-xml",
+    "cookie",
+    "header",
+    "path",
+    "query"
+   ],
+   "bypass_body": []
+  }
+ },
+ "bypass": {},
+ "chains": [],
+ "verdict": "inconclusive: tidak ada penempatan yang diblokir"
+}

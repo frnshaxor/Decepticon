@@ -35,7 +35,11 @@ Bukti rantai penuh: `labs/waf-bypass-to-rce-full-chain.md`.
 
 ## Batasan
 
-- `waf_chain` hanya menguji dua signature. Tambah di `SIGS` (`waf_body_bypass.py`) kalau perlu.
+- `SIGS` sekarang 15 signature (log4j, shellshock, sqli + 3 varian encoding,
+  xss + 2 varian, ssti, lfi, xxe, cmdi, ssrf). Tambah di `waf_body_bypass.py`
+  kalau perlu; CLI menerima filter: `waf_chain <url> sqli,xss`.
+- Rencana rantai terstruktur ada di `CHAIN_SPECS` (`waf_chain.py`): langkah,
+  verifikasi, dan target level bukti per kelas.
 - Bypass di level WAF ≠ dampak. Dampak butuh origin yang benar-benar memproses payload.
 - Mode `inconclusive` harus dibaca apa adanya: belum tentu WAF lemah, bisa jadi ruleset tidak aktif.
 

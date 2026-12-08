@@ -1,0 +1,1033 @@
+{
+ "url": "https://decepticon.franshaxor.web.id",
+ "generated": "20261208-211353",
+ "waf": {
+  "url": "https://decepticon.franshaxor.web.id",
+  "ip": "188.114.96.2",
+  "status": 401,
+  "server": "cloudflare",
+  "class": "cf-edge",
+  "via": ""
+ },
+ "matrix": [
+  {
+   "sig": "log4j",
+   "placement": "query",
+   "status": 401,
+   "state": "passed",
+   "len": 24
+  },
+  {
+   "sig": "log4j",
+   "placement": "header",
+   "status": 401,
+   "state": "passed",
+   "len": 24
+  },
+  {
+   "sig": "log4j",
+   "placement": "cookie",
+   "status": 401,
+   "state": "passed",
+   "len": 24
+  },
+  {
+   "sig": "log4j",
+   "placement": "path",
+   "status": 401,
+   "state": "passed",
+   "len": 24
+  },
+  {
+   "sig": "log4j",
+   "placement": "body-form",
+   "status": 401,
+   "state": "passed",
+   "len": 24
+  },
+  {
+   "sig": "log4j",
+   "placement": "body-json",
+   "status": 401,
+   "state": "passed",
+   "len": 24
+  },
+  {
+   "sig": "log4j",
+   "placement": "body-text",
+   "status": 401,
+   "state": "passed",
+   "len": 24
+  },
+  {
+   "sig": "log4j",
+   "placement": "body-xml",
+   "status": 401,
+   "state": "passed",
+   "len": 24
+  },
+  {
+   "sig": "log4j",
+   "placement": "body-chunked",
+   "status": 401,
+   "state": "passed",
+   "len": 24
+  },
+  {
+   "sig": "sqli",
+   "placement": "query",
+   "status": 401,
+   "state": "passed",
+   "len": 24
+  },
+  {
+   "sig": "sqli",
+   "placement": "header",
+   "status": 401,
+   "state": "passed",
+   "len": 24
+  },
+  {
+   "sig": "sqli",
+   "placement": "cookie",
+   "status": 401,
+   "state": "passed",
+   "len": 24
+  },
+  {
+   "sig": "sqli",
+   "placement": "path",
+   "status": 401,
+   "state": "passed",
+   "len": 24
+  },
+  {
+   "sig": "sqli",
+   "placement": "body-form",
+   "status": 401,
+   "state": "passed",
+   "len": 24
+  },
+  {
+   "sig": "sqli",
+   "placement": "body-json",
+   "status": 401,
+   "state": "passed",
+   "len": 24
+  },
+  {
+   "sig": "sqli",
+   "placement": "body-text",
+   "status": 401,
+   "state": "passed",
+   "len": 24
+  },
+  {
+   "sig": "sqli",
+   "placement": "body-xml",
+   "status": 401,
+   "state": "passed",
+   "len": 24
+  },
+  {
+   "sig": "sqli",
+   "placement": "body-chunked",
+   "status": 401,
+   "state": "passed",
+   "len": 24
+  },
+  {
+   "sig": "sqli-url",
+   "placement": "query",
+   "status": 401,
+   "state": "passed",
+   "len": 24
+  },
+  {
+   "sig": "sqli-url",
+   "placement": "header",
+   "status": 401,
+   "state": "passed",
+   "len": 24
+  },
+  {
+   "sig": "sqli-url",
+   "placement": "cookie",
+   "status": 401,
+   "state": "passed",
+   "len": 24
+  },
+  {
+   "sig": "sqli-url",
+   "placement": "path",
+   "status": 401,
+   "state": "passed",
+   "len": 24
+  },
+  {
+   "sig": "sqli-url",
+   "placement": "body-form",
+   "status": 401,
+   "state": "passed",
+   "len": 24
+  },
+  {
+   "sig": "sqli-url",
+   "placement": "body-json",
+   "status": 401,
+   "state": "passed",
+   "len": 24
+  },
+  {
+   "sig": "sqli-url",
+   "placement": "body-text",
+   "status": 401,
+   "state": "passed",
+   "len": 24
+  },
+  {
+   "sig": "sqli-url",
+   "placement": "body-xml",
+   "status": 401,
+   "state": "passed",
+   "len": 24
+  },
+  {
+   "sig": "sqli-url",
+   "placement": "body-chunked",
+   "status": 401,
+   "state": "passed",
+   "len": 24
+  },
+  {
+   "sig": "sqli-double",
+   "placement": "query",
+   "status": 401,
+   "state": "passed",
+   "len": 24
+  },
+  {
+   "sig": "sqli-double",
+   "placement": "header",
+   "status": 401,
+   "state": "passed",
+   "len": 24
+  },
+  {
+   "sig": "sqli-double",
+   "placement": "cookie",
+   "status": 401,
+   "state": "passed",
+   "len": 24
+  },
+  {
+   "sig": "sqli-double",
+   "placement": "path",
+   "status": 401,
+   "state": "passed",
+   "len": 24
+  },
+  {
+   "sig": "sqli-double",
+   "placement": "body-form",
+   "status": 401,
+   "state": "passed",
+   "len": 24
+  },
+  {
+   "sig": "sqli-double",
+   "placement": "body-json",
+   "status": 401,
+   "state": "passed",
+   "len": 24
+  },
+  {
+   "sig": "sqli-double",
+   "placement": "body-text",
+   "status": 401,
+   "state": "passed",
+   "len": 24
+  },
+  {
+   "sig": "sqli-double",
+   "placement": "body-xml",
+   "status": 401,
+   "state": "passed",
+   "len": 24
+  },
+  {
+   "sig": "sqli-double",
+   "placement": "body-chunked",
+   "status": 401,
+   "state": "passed",
+   "len": 24
+  },
+  {
+   "sig": "sqli-comment",
+   "placement": "query",
+   "status": 401,
+   "state": "passed",
+   "len": 24
+  },
+  {
+   "sig": "sqli-comment",
+   "placement": "header",
+   "status": 401,
+   "state": "passed",
+   "len": 24
+  },
+  {
+   "sig": "sqli-comment",
+   "placement": "cookie",
+   "status": 401,
+   "state": "passed",
+   "len": 24
+  },
+  {
+   "sig": "sqli-comment",
+   "placement": "path",
+   "status": 401,
+   "state": "passed",
+   "len": 24
+  },
+  {
+   "sig": "sqli-comment",
+   "placement": "body-form",
+   "status": 401,
+   "state": "passed",
+   "len": 24
+  },
+  {
+   "sig": "sqli-comment",
+   "placement": "body-json",
+   "status": 401,
+   "state": "passed",
+   "len": 24
+  },
+  {
+   "sig": "sqli-comment",
+   "placement": "body-text",
+   "status": 401,
+   "state": "passed",
+   "len": 24
+  },
+  {
+   "sig": "sqli-comment",
+   "placement": "body-xml",
+   "status": 401,
+   "state": "passed",
+   "len": 24
+  },
+  {
+   "sig": "sqli-comment",
+   "placement": "body-chunked",
+   "status": 401,
+   "state": "passed",
+   "len": 24
+  },
+  {
+   "sig": "xss",
+   "placement": "query",
+   "status": 401,
+   "state": "passed",
+   "len": 24
+  },
+  {
+   "sig": "xss",
+   "placement": "header",
+   "status": 401,
+   "state": "passed",
+   "len": 24
+  },
+  {
+   "sig": "xss",
+   "placement": "cookie",
+   "status": 401,
+   "state": "passed",
+   "len": 24
+  },
+  {
+   "sig": "xss",
+   "placement": "path",
+   "status": 401,
+   "state": "passed",
+   "len": 24
+  },
+  {
+   "sig": "xss",
+   "placement": "body-form",
+   "status": 401,
+   "state": "passed",
+   "len": 24
+  },
+  {
+   "sig": "xss",
+   "placement": "body-json",
+   "status": 401,
+   "state": "passed",
+   "len": 24
+  },
+  {
+   "sig": "xss",
+   "placement": "body-text",
+   "status": 401,
+   "state": "passed",
+   "len": 24
+  },
+  {
+   "sig": "xss",
+   "placement": "body-xml",
+   "status": 401,
+   "state": "passed",
+   "len": 24
+  },
+  {
+   "sig": "xss",
+   "placement": "body-chunked",
+   "status": 401,
+   "state": "passed",
+   "len": 24
+  },
+  {
+   "sig": "xss-url",
+   "placement": "query",
+   "status": 401,
+   "state": "passed",
+   "len": 24
+  },
+  {
+   "sig": "xss-url",
+   "placement": "header",
+   "status": 401,
+   "state": "passed",
+   "len": 24
+  },
+  {
+   "sig": "xss-url",
+   "placement": "cookie",
+   "status": 401,
+   "state": "passed",
+   "len": 24
+  },
+  {
+   "sig": "xss-url",
+   "placement": "path",
+   "status": 401,
+   "state": "passed",
+   "len": 24
+  },
+  {
+   "sig": "xss-url",
+   "placement": "body-form",
+   "status": 401,
+   "state": "passed",
+   "len": 24
+  },
+  {
+   "sig": "xss-url",
+   "placement": "body-json",
+   "status": 401,
+   "state": "passed",
+   "len": 24
+  },
+  {
+   "sig": "xss-url",
+   "placement": "body-text",
+   "status": 401,
+   "state": "passed",
+   "len": 24
+  },
+  {
+   "sig": "xss-url",
+   "placement": "body-xml",
+   "status": 401,
+   "state": "passed",
+   "len": 24
+  },
+  {
+   "sig": "xss-url",
+   "placement": "body-chunked",
+   "status": 401,
+   "state": "passed",
+   "len": 24
+  },
+  {
+   "sig": "xss-attr",
+   "placement": "query",
+   "status": 401,
+   "state": "passed",
+   "len": 24
+  },
+  {
+   "sig": "xss-attr",
+   "placement": "header",
+   "status": 401,
+   "state": "passed",
+   "len": 24
+  },
+  {
+   "sig": "xss-attr",
+   "placement": "cookie",
+   "status": 401,
+   "state": "passed",
+   "len": 24
+  },
+  {
+   "sig": "xss-attr",
+   "placement": "path",
+   "status": 401,
+   "state": "passed",
+   "len": 24
+  },
+  {
+   "sig": "xss-attr",
+   "placement": "body-form",
+   "status": 401,
+   "state": "passed",
+   "len": 24
+  },
+  {
+   "sig": "xss-attr",
+   "placement": "body-json",
+   "status": 401,
+   "state": "passed",
+   "len": 24
+  },
+  {
+   "sig": "xss-attr",
+   "placement": "body-text",
+   "status": 401,
+   "state": "passed",
+   "len": 24
+  },
+  {
+   "sig": "xss-attr",
+   "placement": "body-xml",
+   "status": 401,
+   "state": "passed",
+   "len": 24
+  },
+  {
+   "sig": "xss-attr",
+   "placement": "body-chunked",
+   "status": 401,
+   "state": "passed",
+   "len": 24
+  },
+  {
+   "sig": "ssti",
+   "placement": "query",
+   "status": 401,
+   "state": "passed",
+   "len": 24
+  },
+  {
+   "sig": "ssti",
+   "placement": "header",
+   "status": 401,
+   "state": "passed",
+   "len": 24
+  },
+  {
+   "sig": "ssti",
+   "placement": "cookie",
+   "status": 401,
+   "state": "passed",
+   "len": 24
+  },
+  {
+   "sig": "ssti",
+   "placement": "path",
+   "status": 401,
+   "state": "passed",
+   "len": 24
+  },
+  {
+   "sig": "ssti",
+   "placement": "body-form",
+   "status": 401,
+   "state": "passed",
+   "len": 24
+  },
+  {
+   "sig": "ssti",
+   "placement": "body-json",
+   "status": 401,
+   "state": "passed",
+   "len": 24
+  },
+  {
+   "sig": "ssti",
+   "placement": "body-text",
+   "status": 401,
+   "state": "passed",
+   "len": 24
+  },
+  {
+   "sig": "ssti",
+   "placement": "body-xml",
+   "status": 401,
+   "state": "passed",
+   "len": 24
+  },
+  {
+   "sig": "ssti",
+   "placement": "body-chunked",
+   "status": 401,
+   "state": "passed",
+   "len": 24
+  },
+  {
+   "sig": "lfi",
+   "placement": "query",
+   "status": 401,
+   "state": "passed",
+   "len": 24
+  },
+  {
+   "sig": "lfi",
+   "placement": "header",
+   "status": 401,
+   "state": "passed",
+   "len": 24
+  },
+  {
+   "sig": "lfi",
+   "placement": "cookie",
+   "status": 401,
+   "state": "passed",
+   "len": 24
+  },
+  {
+   "sig": "lfi",
+   "placement": "path",
+   "status": 400,
+   "state": "passed",
+   "len": 155
+  },
+  {
+   "sig": "lfi",
+   "placement": "body-form",
+   "status": 401,
+   "state": "passed",
+   "len": 24
+  },
+  {
+   "sig": "lfi",
+   "placement": "body-json",
+   "status": 401,
+   "state": "passed",
+   "len": 24
+  },
+  {
+   "sig": "lfi",
+   "placement": "body-text",
+   "status": 401,
+   "state": "passed",
+   "len": 24
+  },
+  {
+   "sig": "lfi",
+   "placement": "body-xml",
+   "status": 401,
+   "state": "passed",
+   "len": 24
+  },
+  {
+   "sig": "lfi",
+   "placement": "body-chunked",
+   "status": 401,
+   "state": "passed",
+   "len": 24
+  },
+  {
+   "sig": "xxe",
+   "placement": "query",
+   "status": 401,
+   "state": "passed",
+   "len": 24
+  },
+  {
+   "sig": "xxe",
+   "placement": "header",
+   "status": 401,
+   "state": "passed",
+   "len": 24
+  },
+  {
+   "sig": "xxe",
+   "placement": "cookie",
+   "status": 401,
+   "state": "passed",
+   "len": 24
+  },
+  {
+   "sig": "xxe",
+   "placement": "path",
+   "status": 401,
+   "state": "passed",
+   "len": 24
+  },
+  {
+   "sig": "xxe",
+   "placement": "body-form",
+   "status": 401,
+   "state": "passed",
+   "len": 24
+  },
+  {
+   "sig": "xxe",
+   "placement": "body-json",
+   "status": 401,
+   "state": "passed",
+   "len": 24
+  },
+  {
+   "sig": "xxe",
+   "placement": "body-text",
+   "status": 401,
+   "state": "passed",
+   "len": 24
+  },
+  {
+   "sig": "xxe",
+   "placement": "body-xml",
+   "status": 401,
+   "state": "passed",
+   "len": 24
+  },
+  {
+   "sig": "xxe",
+   "placement": "body-chunked",
+   "status": 401,
+   "state": "passed",
+   "len": 24
+  },
+  {
+   "sig": "cmdi",
+   "placement": "query",
+   "status": 401,
+   "state": "passed",
+   "len": 24
+  },
+  {
+   "sig": "cmdi",
+   "placement": "header",
+   "status": 401,
+   "state": "passed",
+   "len": 24
+  },
+  {
+   "sig": "cmdi",
+   "placement": "cookie",
+   "status": 401,
+   "state": "passed",
+   "len": 24
+  },
+  {
+   "sig": "cmdi",
+   "placement": "path",
+   "status": 401,
+   "state": "passed",
+   "len": 24
+  },
+  {
+   "sig": "cmdi",
+   "placement": "body-form",
+   "status": 401,
+   "state": "passed",
+   "len": 24
+  },
+  {
+   "sig": "cmdi",
+   "placement": "body-json",
+   "status": 401,
+   "state": "passed",
+   "len": 24
+  },
+  {
+   "sig": "cmdi",
+   "placement": "body-text",
+   "status": 401,
+   "state": "passed",
+   "len": 24
+  },
+  {
+   "sig": "cmdi",
+   "placement": "body-xml",
+   "status": 401,
+   "state": "passed",
+   "len": 24
+  },
+  {
+   "sig": "cmdi",
+   "placement": "body-chunked",
+   "status": 401,
+   "state": "passed",
+   "len": 24
+  },
+  {
+   "sig": "ssrf",
+   "placement": "query",
+   "status": 401,
+   "state": "passed",
+   "len": 24
+  },
+  {
+   "sig": "ssrf",
+   "placement": "header",
+   "status": 401,
+   "state": "passed",
+   "len": 24
+  },
+  {
+   "sig": "ssrf",
+   "placement": "cookie",
+   "status": 401,
+   "state": "passed",
+   "len": 24
+  },
+  {
+   "sig": "ssrf",
+   "placement": "path",
+   "status": 401,
+   "state": "passed",
+   "len": 24
+  },
+  {
+   "sig": "ssrf",
+   "placement": "body-form",
+   "status": 401,
+   "state": "passed",
+   "len": 24
+  },
+  {
+   "sig": "ssrf",
+   "placement": "body-json",
+   "status": 401,
+   "state": "passed",
+   "len": 24
+  },
+  {
+   "sig": "ssrf",
+   "placement": "body-text",
+   "status": 401,
+   "state": "passed",
+   "len": 24
+  },
+  {
+   "sig": "ssrf",
+   "placement": "body-xml",
+   "status": 401,
+   "state": "passed",
+   "len": 24
+  },
+  {
+   "sig": "ssrf",
+   "placement": "body-chunked",
+   "status": 401,
+   "state": "passed",
+   "len": 24
+  }
+ ],
+ "analysis": {
+  "xss-url": {
+   "blocked": [],
+   "passed": [
+    "body-chunked",
+    "body-form",
+    "body-json",
+    "body-text",
+    "body-xml",
+    "cookie",
+    "header",
+    "path",
+    "query"
+   ],
+   "bypass_body": []
+  },
+  "xss": {
+   "blocked": [],
+   "passed": [
+    "body-chunked",
+    "body-form",
+    "body-json",
+    "body-text",
+    "body-xml",
+    "cookie",
+    "header",
+    "path",
+    "query"
+   ],
+   "bypass_body": []
+  },
+  "xss-attr": {
+   "blocked": [],
+   "passed": [
+    "body-chunked",
+    "body-form",
+    "body-json",
+    "body-text",
+    "body-xml",
+    "cookie",
+    "header",
+    "path",
+    "query"
+   ],
+   "bypass_body": []
+  },
+  "lfi": {
+   "blocked": [],
+   "passed": [
+    "body-chunked",
+    "body-form",
+    "body-json",
+    "body-text",
+    "body-xml",
+    "cookie",
+    "header",
+    "path",
+    "query"
+   ],
+   "bypass_body": []
+  },
+  "sqli": {
+   "blocked": [],
+   "passed": [
+    "body-chunked",
+    "body-form",
+    "body-json",
+    "body-text",
+    "body-xml",
+    "cookie",
+    "header",
+    "path",
+    "query"
+   ],
+   "bypass_body": []
+  },
+  "xxe": {
+   "blocked": [],
+   "passed": [
+    "body-chunked",
+    "body-form",
+    "body-json",
+    "body-text",
+    "body-xml",
+    "cookie",
+    "header",
+    "path",
+    "query"
+   ],
+   "bypass_body": []
+  },
+  "cmdi": {
+   "blocked": [],
+   "passed": [
+    "body-chunked",
+    "body-form",
+    "body-json",
+    "body-text",
+    "body-xml",
+    "cookie",
+    "header",
+    "path",
+    "query"
+   ],
+   "bypass_body": []
+  },
+  "ssrf": {
+   "blocked": [],
+   "passed": [
+    "body-chunked",
+    "body-form",
+    "body-json",
+    "body-text",
+    "body-xml",
+    "cookie",
+    "header",
+    "path",
+    "query"
+   ],
+   "bypass_body": []
+  },
+  "sqli-double": {
+   "blocked": [],
+   "passed": [
+    "body-chunked",
+    "body-form",
+    "body-json",
+    "body-text",
+    "body-xml",
+    "cookie",
+    "header",
+    "path",
+    "query"
+   ],
+   "bypass_body": []
+  },
+  "log4j": {
+   "blocked": [],
+   "passed": [
+    "body-chunked",
+    "body-form",
+    "body-json",
+    "body-text",
+    "body-xml",
+    "cookie",
+    "header",
+    "path",
+    "query"
+   ],
+   "bypass_body": []
+  },
+  "sqli-url": {
+   "blocked": [],
+   "passed": [
+    "body-chunked",
+    "body-form",
+    "body-json",
+    "body-text",
+    "body-xml",
+    "cookie",
+    "header",
+    "path",
+    "query"
+   ],
+   "bypass_body": []
+  },
+  "sqli-comment": {
+   "blocked": [],
+   "passed": [
+    "body-chunked",
+    "body-form",
+    "body-json",
+    "body-text",
+    "body-xml",
+    "cookie",
+    "header",
+    "path",
+    "query"
+   ],
+   "bypass_body": []
+  },
+  "ssti": {
+   "blocked": [],
+   "passed": [
+    "body-chunked",
+    "body-form",
+    "body-json",
+    "body-text",
+    "body-xml",
+    "cookie",
+    "header",
+    "path",
+    "query"
+   ],
+   "bypass_body": []
+  }
+ },
+ "bypass": {},
+ "chains": [],
+ "verdict": "inconclusive: tidak ada penempatan yang diblokir"
+}

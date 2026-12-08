@@ -28,8 +28,21 @@ OUT = Path(__file__).parent
 SIGS = {
     "log4j": "${jndi:ldap://127.0.0.1:1389/a}",
     "shellshock": "() { :; }; /bin/bash -c id",
+    "sqli": "' UNION SELECT NULL,version(),user()-- -",
+    "sqli-url": "%27%20UNION%20SELECT%20NULL%2Cversion%28%29--%20-",
+    "sqli-double": "%2527%2520UNION%2520SELECT%2520NULL%252Cversion%2528%2529--%2520-",
+    "sqli-comment": "'/**/UN/**/ION/**/SEL/**/ECT/**/NULL,version()-- -",
+    "xss": "<script>alert(document.domain)</script>",
+    "xss-url": "%3Cscript%3Ealert(document.domain)%3C%2Fscript%3E",
+    "xss-attr": "\" onmouseover=\"alert(1)\" x=\"",
+    "ssti": "{{7*7}}${7*7}<%= 7*7 %>#{7*7}",
+    "lfi": "../../../../../../etc/passwd",
+    "xxe": "<?xml version=\"1.0\"?><!DOCTYPE x [<!ENTITY e SYSTEM \"file:///etc/passwd\">]><x>&e;</x>",
+    "cmdi": "; id # $(id) `id`",
+    "ssrf": "http://169.254.169.254/latest/meta-data/",
 }
-BLOCK_MARKERS = ("Sorry, you have been blocked", "Attention Required", "Just a moment")
+BLOCK_MARKERS = ("Sorry, you have been blocked", "Attention Required", "Just a moment",
+                 "Access denied", "Request blocked", "challenge-platform")
 
 
 class _NoRedirect(urllib.request.HTTPRedirectHandler):
@@ -81,7 +94,9 @@ def fetch(url: str, kind: str, sig: str, timeout: int = 20) -> dict:
 def state(resp: dict) -> str:
     if resp["status"] == 0:
         return "error"
-    if resp["status"] in (403, 429, 503) and (any(m in resp["body"] for m in BLOCK_MARKERS) or resp["len"] < 6000):
+    if any(m in resp["body"] for m in BLOCK_MARKERS):
+        return "blocked"
+    if resp["status"] in (403, 406, 429, 503):
         return "blocked"
     return "passed"
 
