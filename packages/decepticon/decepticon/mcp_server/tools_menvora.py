@@ -183,6 +183,21 @@ def register_menvora_tools(mcp: FastMCP) -> None:
         return manual.payload(kind, lhost, lport, os_name)
 
     @mcp.tool()
+    def manual_tools() -> dict:
+        """External manual tools that are installed, grouped by category."""
+        return manual.tools()
+
+    @mcp.tool()
+    def manual_run(session: str, tool: str, args: str = "", timeout: int = 300) -> dict:
+        """Run a whitelisted manual tool (sqlmap, commix, dalfox, chisel, certipy, ...) in the session."""
+        return manual.run_tool(session, tool, args, timeout)
+
+    @mcp.tool()
+    def privesc_enum(session: str, os_name: str = "linux", timeout: int = 300) -> dict:
+        """Run PEASS on this machine and extract sudo/SUID/creds/CVE hits."""
+        return manual.privesc_enum(session, os_name, timeout)
+
+    @mcp.tool()
     def manual_note(session: str, text: str) -> dict:
         """Attach a note to the session transcript."""
         return manual.note(session, text)

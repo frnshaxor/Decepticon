@@ -45,6 +45,7 @@ TOOLS = {
     "oob_poll": lambda a: oob.main(["--poll", a[0]]),
     "summary": lambda a: reflect.main(a),
     "manual": lambda a: manual.open_session(a[0], a[1] if len(a) > 1 else ""),
+    "manual_tools": lambda a: manual.tools(),
     "web_cve_lookup": lambda a: web_cve.lookup(a[0]),
     "web_cve_catalog": lambda a: web_cve.catalog(a[0] if a else "", int(a[1]) if len(a) > 1 else 50),
     "web_cve_match": lambda a: web_cve.match(a[0], a[1] if len(a) > 1 else ""),

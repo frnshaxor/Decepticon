@@ -30,6 +30,7 @@ summarize_output reflect_finding
 manual_open      manual_request   manual_shell    manual_payload
 manual_listener  manual_listener_poll  manual_listener_send  manual_listener_stop
 manual_note      manual_log       manual_close
+manual_tools     manual_run       privesc_enum
 ```
 
 ## Pipeline ofensif (taint -> reconcile -> oob -> reflect)

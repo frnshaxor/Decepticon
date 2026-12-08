@@ -20,6 +20,7 @@ from __future__ import annotations
 import http.client
 import json
 import os
+import re
 import secrets
 import shlex
 import socket
@@ -37,6 +38,28 @@ CTX.verify_mode = ssl.CERT_NONE
 UA = "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36"
 
 _listeners: dict[str, dict] = {}
+
+# Tool eksternal yang boleh dijalankan lewat manual_run. Daftar putih, bukan
+# shell bebas: argumen dipecah dengan shlex, tidak ada shell=True.
+OFFSEC = Path("/data/workspace/offsec-tools")
+TOOLS: dict[str, dict] = {
+    "sqlmap": {"cmd": ["/usr/bin/sqlmap"], "cat": "web"},
+    "commix": {"cmd": ["python3", str(OFFSEC / "commix/commix.py")], "cat": "web"},
+    "xsstrike": {"cmd": ["/data/venvs/offsec/bin/python", str(OFFSEC / "XSStrike/xsstrike.py")], "cat": "web"},
+    "sstimap": {"cmd": ["/data/venvs/offsec/bin/python", str(OFFSEC / "SSTImap/sstimap.py")], "cat": "web"},
+    "dalfox": {"cmd": [str(OFFSEC / "bin/dalfox")], "cat": "web"},
+    "ffuf": {"cmd": ["/usr/bin/ffuf"], "cat": "web"},
+    "nmap": {"cmd": ["/usr/bin/nmap"], "cat": "network"},
+    "masscan": {"cmd": ["/usr/bin/masscan"], "cat": "network"},
+    "chisel": {"cmd": [str(OFFSEC / "bin/chisel")], "cat": "pivot"},
+    "ligolo-agent": {"cmd": [str(OFFSEC / "ligolo/agent")], "cat": "pivot"},
+    "certipy": {"cmd": ["/data/venvs/offsec/bin/certipy"], "cat": "ad"},
+    "netexec": {"cmd": ["/data/venvs/offsec/bin/nxc"], "cat": "ad"},
+    "impacket-getnpusers": {"cmd": ["/data/venvs/offsec/bin/python", "-m", "impacket.examples.GetNPUsers"], "cat": "ad"},
+    "responder": {"cmd": ["python3", str(OFFSEC / "Responder/Responder.py")], "cat": "ad"},
+    "linpeas": {"cmd": ["bash", str(OFFSEC / "peass/linpeas.sh")], "cat": "privesc"},
+    "winpeas": {"cmd": [str(OFFSEC / "peass/winPEASx64.exe")], "cat": "privesc"},
+}
 _lock = threading.Lock()
 
 
@@ -232,6 +255,63 @@ def listener_stop(sid: str) -> dict:
         pass
     _log(sid, "listener_stop", port=entry["port"], bytes=entry["bytes"])
     return {"session": sid, "stopped": True, "port": entry["port"], "bytes": entry["bytes"]}
+
+
+# --- external tools --------------------------------------------------------
+def tools() -> dict:
+    """Tool manual yang terpasang, dikelompokkan per kategori."""
+    out: dict[str, list[dict]] = {}
+    for name, spec in TOOLS.items():
+        available = Path(spec["cmd"][0]).exists() or (spec["cmd"][0] in ("python3", "bash"))
+        out.setdefault(spec["cat"], []).append({"name": name, "available": available,
+                                               "cmd": " ".join(spec["cmd"])})
+    return {"categories": {k: sorted(v, key=lambda x: x["name"]) for k, v in sorted(out.items())},
+            "available": sum(1 for v in out.values() for t in v if t["available"]),
+            "total": len(TOOLS)}
+
+
+def run_tool(sid: str, name: str, args: str = "", timeout: int = 300) -> dict:
+    """Jalankan satu tool dari daftar putih di direktori sesi, output diringkas."""
+    spec = TOOLS.get(name)
+    if not spec:
+        return {"error": f"tool tidak ada di daftar putih: {name}", "available": sorted(TOOLS)}
+    cmd = spec["cmd"] + shlex.split(args)
+    t0 = time.time()
+    try:
+        proc = subprocess.run(cmd, cwd=_dir(sid), capture_output=True, text=True, timeout=timeout)
+        raw = (proc.stdout or "") + (("\n" + proc.stderr) if proc.stderr else "")
+        result = {"tool": name, "exit": proc.returncode, "s": round(time.time() - t0, 1)}
+    except subprocess.TimeoutExpired as exc:
+        raw = (exc.stdout or "") + (exc.stderr or "")
+        if isinstance(raw, bytes):
+            raw = raw.decode("utf-8", "replace")
+        result = {"tool": name, "exit": -1, "s": round(time.time() - t0, 1), "timeout": timeout}
+    except FileNotFoundError:
+        return {"tool": name, "error": "binary tidak ada", "cmd": " ".join(cmd)}
+    from reflect import summarize
+    summary = summarize(raw)
+    out_file = _dir(sid) / f"tool-{name}-{int(time.time())}.log"
+    out_file.write_text(raw)
+    _log(sid, "tool", tool=name, args=args, exit=result["exit"], saved=str(out_file),
+         summary=summary["summary"][:1500])
+    return {**result, "cmd": " ".join(cmd), "summary": summary["summary"][:4000],
+            "chars": summary["original_chars"], "saved": str(out_file)}
+
+
+def privesc_enum(sid: str, os_name: str = "linux", timeout: int = 300) -> dict:
+    """Jalankan PEASS di mesin ini dan tarik temuan penting dari output-nya."""
+    name = "linpeas" if os_name != "windows" else "winpeas"
+    run = run_tool(sid, name, "-q" if name == "linpeas" else "", timeout)
+    text = run.get("summary", "")
+    interesting = {
+        "sudo": re.findall(r"^.*sudo.*NOPASSWD.*$", text, re.M | re.I)[:5],
+        "suid": re.findall(r"^-rws.*$", text, re.M)[:8],
+        "creds": re.findall(r"^.*(password|passwd|token|key).*$", text, re.M | re.I)[:8],
+        "cve": re.findall(r"^.*CVE-[0-9-]+.*$", text, re.M)[:8],
+    }
+    return {"session": sid, "os": os_name, "exit": run.get("exit"),
+            "interesting": {k: v for k, v in interesting.items() if v},
+            "saved": run.get("saved"), "summary_head": text[:2000]}
 
 
 # --- payload library -------------------------------------------------------

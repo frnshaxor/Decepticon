@@ -54,6 +54,28 @@ manual_note / manual_log / manual_close      transkrip -> laporan
 MCP: dari 20 menjadi **31 tool** (`manual_*` 11). Diuji dengan target nyata
 (`app.menvorainterasia.com/login` → 200) dan listener TCP lokal dua arah.
 
+## Status setelah instalasi (8 Des 2026)
+
+15/16 tool eksternal terpasang dan terdaftar di `manual_run` (daftar putih):
+
+| Kategori | Tool | Lokasi |
+|---|---|---|
+| web | sqlmap, commix, XSStrike, SSTImap, dalfox, ffuf | `/usr/bin`, `/data/workspace/offsec-tools` |
+| network | nmap, masscan | `/usr/bin` |
+| pivot | chisel, ligolo-agent 0.9.3 | `offsec-tools/bin`, `offsec-tools/ligolo` |
+| ad | certipy 5.1, netexec (nxc), impacket, Responder | `/data/venvs/offsec/bin`, Responder clone |
+| privesc | linpeas, winPEASx64 | `offsec-tools/peass` |
+
+Penambah MCP: `manual_tools`, `manual_run`, `privesc_enum` → total **34 tool**.
+Uji nyata: `nmap -p 8765 127.0.0.1` dari dalam sesi menemukan port terbuka;
+`sqlmap --help` exit 0; `privesc_enum` menjalankan linpeas (timeout 280 dtk,
+output parsial tetap dianalisis: kredensial dan CVE terdeteksi).
+
+Catatan: linpeas butuh beberapa menit di box ini; batas waktu default 300 dtk
+dan hasil parsial tetap disimpan. MobSF belum dipasang (butuh Docker + DB
+besar, disk tinggal ~7G, sementara ini tidak sepadan dengan frida saja yang
+belum ada).
+
 ## Prioritas integrasi berikutnya
 
 1. **Shell handling + pivot**: socat/chisel/ligolo-ng di atas `manual_listener`.
