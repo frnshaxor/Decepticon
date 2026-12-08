@@ -1,0 +1,62 @@
+{
+ "csrf-token": [
+  "form"
+ ],
+ "viewport": [
+  "form"
+ ],
+ "robots": [
+  "form"
+ ],
+ "author": [
+  "form"
+ ],
+ "keywords": [
+  "form"
+ ],
+ "description": [
+  "form"
+ ],
+ "name": [
+  "form"
+ ],
+ "email": [
+  "form"
+ ],
+ "message": [
+  "form"
+ ],
+ "tombol": [
+  "form"
+ ],
+ "login": [
+  "form"
+ ],
+ "password": [
+  "form"
+ ],
+ "username": [
+  "form"
+ ],
+ "phone": [
+  "form"
+ ],
+ "password_confirmation": [
+  "form"
+ ],
+ "terms": [
+  "form"
+ ],
+ "website": [
+  "form"
+ ],
+ "guest_name": [
+  "form"
+ ],
+ "guest_email": [
+  "form"
+ ],
+ "content": [
+  "form"
+ ]
+}

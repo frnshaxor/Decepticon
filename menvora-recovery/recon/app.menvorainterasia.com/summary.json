@@ -1,0 +1,296 @@
+{
+ "host": "app.menvorainterasia.com",
+ "url": "https://app.menvorainterasia.com",
+ "ts": "2026-12-08T15:50:28Z",
+ "home": {
+  "status": 200,
+  "len": 58574,
+  "ms": 2125
+ },
+ "tech": {
+  "server": "LiteSpeed",
+  "php": "PHP/8.4.28",
+  "framework": "laravel",
+  "cookies": [
+   "menvora-interasia-session",
+   "08 Dec 2026 23:46:30 GMT; Max-Age"
+  ],
+  "x-frame-options": "SAMEORIGIN",
+  "strict-transport-security": "max-age=31536000; includeSubDomains",
+  "x-content-type-options": "nosniff",
+  "referrer-policy": "strict-origin-when-cross-origin",
+  "laravel_version": "12.49.0",
+  "php_version": "8.4.28",
+  "source": "/password"
+ },
+ "urls": [
+  {
+   "url": "https://app.menvorainterasia.com",
+   "status": 200,
+   "len": 58574
+  },
+  {
+   "url": "https://app.menvorainterasia.com/assets/css/bootstrap.min.css",
+   "status": 200,
+   "len": 232821
+  },
+  {
+   "url": "https://app.menvorainterasia.com/assets/css/owl.carousel.min.css",
+   "status": 200,
+   "len": 3352
+  },
+  {
+   "url": "https://app.menvorainterasia.com/assets/css/dataTables.dataTables.min.css",
+   "status": 200,
+   "len": 26715
+  },
+  {
+   "url": "https://app.menvorainterasia.com/assets/css/style.css",
+   "status": 200,
+   "len": 8998
+  },
+  {
+   "url": "https://app.menvorainterasia.com/assets/css/menvora.css",
+   "status": 200,
+   "len": 86358
+  },
+  {
+   "url": "https://app.menvorainterasia.com/assets/css/responsive.css",
+   "status": 200,
+   "len": 11813
+  },
+  {
+   "url": "https://app.menvorainterasia.com/produk",
+   "status": 200,
+   "len": 31334
+  },
+  {
+   "url": "https://app.menvorainterasia.com/panduan",
+   "status": 200,
+   "len": 17896
+  },
+  {
+   "url": "https://app.menvorainterasia.com/kontak-kami",
+   "status": 200,
+   "len": 19180
+  },
+  {
+   "url": "https://app.menvorainterasia.com/login",
+   "status": 200,
+   "len": 16679
+  },
+  {
+   "url": "https://app.menvorainterasia.com/status",
+   "status": 200,
+   "len": 48139
+  },
+  {
+   "url": "https://app.menvorainterasia.com/validasi-games",
+   "status": 200,
+   "len": 42958
+  },
+  {
+   "url": "https://app.menvorainterasia.com/blog",
+   "status": 200,
+   "len": 26635
+  },
+  {
+   "url": "https://app.menvorainterasia.com/syarat-ketentuan",
+   "status": 200,
+   "len": 68312
+  },
+  {
+   "url": "https://app.menvorainterasia.com/kebijakan-privasi",
+   "status": 200,
+   "len": 65607
+  },
+  {
+   "url": "https://app.menvorainterasia.com/produk/gerbangai",
+   "status": 200,
+   "len": 54455
+  },
+  {
+   "url": "https://app.menvorainterasia.com/produk/sosyup-smm-panel",
+   "status": 200,
+   "len": 63766
+  },
+  {
+   "url": "https://app.menvorainterasia.com/panduan/cara-login-dan-mengelola-akun-q2hre",
+   "status": 200,
+   "len": 15739
+  },
+  {
+   "url": "https://app.menvorainterasia.com/panduan/cara-reset-password-1yduo",
+   "status": 200,
+   "len": 15607
+  },
+  {
+   "url": "https://app.menvorainterasia.com/panduan/cara-hubungi-support-boyl3",
+   "status": 200,
+   "len": 15604
+  },
+  {
+   "url": "https://app.menvorainterasia.com/register",
+   "status": 200,
+   "len": 17180
+  },
+  {
+   "url": "https://app.menvorainterasia.com/forgot-password",
+   "status": 200,
+   "len": 14211
+  },
+  {
+   "url": "https://app.menvorainterasia.com/blog/tantangan-koperasi-indonesia-pasar-global",
+   "status": 200,
+   "len": 62717
+  },
+  {
+   "url": "https://app.menvorainterasia.com/blog/vibe-coding-kritik-kontroversi",
+   "status": 200,
+   "len": 60664
+  },
+  {
+   "url": "https://app.menvorainterasia.com/blog/g20-sepakat-tak-batasi-ai",
+   "status": 200,
+   "len": 64983
+  },
+  {
+   "url": "https://app.menvorainterasia.com/blog/vibe-coding-aplikasi-dua-jam-pelajaran",
+   "status": 200,
+   "len": 65070
+  },
+  {
+   "url": "https://app.menvorainterasia.com/blog/bisnis-reseller-smm-panel-indonesia",
+   "status": 200,
+   "len": 48839
+  },
+  {
+   "url": "https://app.menvorainterasia.com/blog/openai-codex-figma-integrasi-kode-desain",
+   "status": 200,
+   "len": 50699
+  }
+ ],
+ "param_count": 20,
+ "params": {
+  "csrf-token": [
+   "form"
+  ],
+  "viewport": [
+   "form"
+  ],
+  "robots": [
+   "form"
+  ],
+  "author": [
+   "form"
+  ],
+  "keywords": [
+   "form"
+  ],
+  "description": [
+   "form"
+  ],
+  "name": [
+   "form"
+  ],
+  "email": [
+   "form"
+  ],
+  "message": [
+   "form"
+  ],
+  "tombol": [
+   "form"
+  ],
+  "login": [
+   "form"
+  ],
+  "password": [
+   "form"
+  ],
+  "username": [
+   "form"
+  ],
+  "phone": [
+   "form"
+  ],
+  "password_confirmation": [
+   "form"
+  ],
+  "terms": [
+   "form"
+  ],
+  "website": [
+   "form"
+  ],
+  "guest_name": [
+   "form"
+  ],
+  "guest_email": [
+   "form"
+  ],
+  "content": [
+   "form"
+  ]
+ },
+ "js": {
+  "js_files": [
+   "https://cdn.datatables.net/2.1.8/js/dataTables.min.js",
+   "https://cdn.jsdelivr.net/npm/bootstrap%405.3.3/dist/js/bootstrap.bundle.min.js",
+   "https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js",
+   "https://cdn.jsdelivr.net/npm/izitoast/dist/js/iziToast.min.js",
+   "https://cdnjs.cloudflare.com/ajax/libs/OwlCarousel2/2.3.4/owl.carousel.min.js",
+   "https://cdnjs.cloudflare.com/ajax/libs/gsap/3.9.1/gsap.min.js",
+   "https://code.jquery.com/jquery-3.7.1.min.js",
+   "https://unpkg.com/aos@2.3.1/dist/aos.js"
+  ],
+  "endpoints": [
+   "/9j/"
+  ],
+  "secrets": []
+ },
+ "interesting": [
+  {
+   "path": "/.git/config",
+   "status": 403,
+   "len": 1242,
+   "ct": "text/html"
+  },
+  {
+   "path": "/.git/HEAD",
+   "status": 403,
+   "len": 1242,
+   "ct": "text/html"
+  },
+  {
+   "path": "/.svn/entries",
+   "status": 403,
+   "len": 1242,
+   "ct": "text/html"
+  },
+  {
+   "path": "/robots.txt",
+   "status": 200,
+   "len": 190,
+   "ct": "text/plain; charset=utf-8"
+  },
+  {
+   "path": "/sitemap.xml",
+   "status": 200,
+   "len": 3886,
+   "ct": "application/xml; charset=UTF-8"
+  },
+  {
+   "path": "/admin",
+   "status": 200,
+   "len": 16679,
+   "ct": "text/html; charset=utf-8"
+  },
+  {
+   "path": "/login",
+   "status": 200,
+   "len": 16679,
+   "ct": "text/html; charset=utf-8"
+  }
+ ]
+}

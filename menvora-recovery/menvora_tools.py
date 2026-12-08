@@ -21,6 +21,7 @@ sys.path.insert(0, str(Path(__file__).parent / "tools"))
 import appsec  # noqa: E402
 import waf  # noqa: E402
 import auto_chain  # noqa: E402
+import recon_deep  # noqa: E402
 import waf_chain  # noqa: E402
 import web_cve  # noqa: E402
 
@@ -31,6 +32,8 @@ TOOLS = {
     "waf_assess": lambda a: waf.assess(a[0], a[1].split(","), a[2] if len(a) > 2 else "sqli"),
     "waf_chain": lambda a: waf_chain.run(a[0]),
     "auto_chain": lambda a: auto_chain.cli(a),
+    "recon_deep": lambda a: recon_deep.run(a[0], int(a[1]) if len(a) > 1 else 2),
+    "cve_fit": lambda a: recon_deep.cve_fit(a[0]),
     "web_cve_lookup": lambda a: web_cve.lookup(a[0]),
     "web_cve_catalog": lambda a: web_cve.catalog(a[0] if a else "", int(a[1]) if len(a) > 1 else 50),
     "web_cve_match": lambda a: web_cve.match(a[0], a[1] if len(a) > 1 else ""),
