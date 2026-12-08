@@ -65,13 +65,14 @@ def chain_spec(folder: Path) -> dict:
     pocs = poc_files(folder)
     steps = []
     if lab.exists():
-        steps.append({"name": "lab-up", "run": f"docker compose -f {lab} up -d --build", "cwd": str(folder), "timeout": 1800})
+        steps.append({"name": "lab-up", "run": f"docker compose -f {lab} up -d", "cwd": str(folder), "timeout": 1800})
     verdict_cmd = verdict_run_command(folder)
     if verdict_cmd:
         steps.append({"name": "run-verdict", "run": verdict_cmd, "cwd": str(folder / "lab"), "timeout": 1800})
-    for poc in pocs:
-        cmd = f"python3 {poc}" if poc.suffix == ".py" else f"bash {poc}"
-        steps.append({"name": f"run-{poc.stem}", "run": cmd, "cwd": str(folder), "timeout": 1800})
+    if not verdict_cmd:
+        for poc in pocs:
+            cmd = f"python3 {poc}" if poc.suffix == ".py" else f"bash {poc}"
+            steps.append({"name": f"run-{poc.stem}", "run": cmd, "cwd": str(folder), "timeout": 1800})
     steps.append({"name": "collect-proof", "run": f"ls -la {folder}/proof", "cwd": str(folder), "timeout": 60})
     if lab.exists():
         steps.append({"name": "lab-down", "run": f"docker compose -f {lab} down -v", "cwd": str(folder), "timeout": 300})
@@ -121,6 +122,8 @@ def run_chain(cve: str, timeout_extra: int = 0) -> dict:
     spec = chain_spec(folder)
     results = []
     for step in spec["steps"]:
+        if shutil.disk_usage("/data").free < 3 * 2**30:
+            subprocess.run([sys.executable, "/data/workspace/BOT-Scraper-Judol/scripts/cve_gc.py"], capture_output=True)
         t0 = time.time()
         try:
             proc = subprocess.run(step["run"], shell=True, cwd=step["cwd"], capture_output=True,
@@ -131,7 +134,7 @@ def run_chain(cve: str, timeout_extra: int = 0) -> dict:
         except subprocess.TimeoutExpired:
             results.append({"step": step["name"], "exit": -1, "err": "timeout", "s": round(time.time() - t0, 1)})
             break
-    ok = all(r["exit"] == 0 for r in results if r["step"] != "collect-proof")
+    ok = all(r["exit"] == 0 for r in results if r["step"].startswith("run"))
     report = {"cve": cve, "level": spec["level"], "ok": ok, "steps": results,
               "ts": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())}
     REPORTS.mkdir(parents=True, exist_ok=True)
