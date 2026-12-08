@@ -34,6 +34,9 @@ async function readStdinJson() {
 }
 
 (async () => {
+  if (!process.env.CLOAKBROWSER_LICENSE_KEY) {
+    throw new Error('CLOAKBROWSER_LICENSE_KEY not set; falling back is handled by executor.py');
+  }
   const input = await readStdinJson();
   const url = input.url;
   if (!url) throw new Error('missing url');
