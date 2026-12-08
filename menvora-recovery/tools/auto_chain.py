@@ -25,6 +25,14 @@ PUBLIC = Path("/var/lib/openbot/OpenBot/Shared/imphnen/pentest/work/cves-public"
 SCOPE = Path("/var/lib/openbot/OpenBot/Shared/imphnen/pentest/scope.json")
 REPORTS = Path(__file__).parent.parent / "reports"
 CHAINS = Path(__file__).parent.parent / "chains"
+LEDGER = REPORTS / "ledger.json"
+
+# penanda di output driver -> level bukti (hanya eksplisit, tanpa tebakan)
+LEVEL_MARKERS = [
+    (4, (r"uid=\d+\(", r"uid=\d+\b", r"\broot:x:0:0", r"FLAG-[A-Z0-9]", r"shell acquired")),
+    (3, (r"ROWS=\d+", r"rows?=\d+", r"secret", r"dump", r"ADMIN-FLAG")),
+    (2, (r"/etc/passwd", r"stack trace", r"SQLSTATE", r"version", r"disclosure")),
+]
 
 
 def level_of(folder: Path) -> int:
@@ -86,6 +94,89 @@ def banner(url: str) -> dict:
         return {"error": type(exc).__name__}
 
 
+def target_versions(base: str) -> dict:
+    """Ambil versi runtime/framework target (reuse recon_deep)."""
+    try:
+        import recon_deep
+    except ImportError:
+        return {}
+    home = recon_deep.fetch(base)
+    return recon_deep.version_hunt(base, recon_deep.tech(home))
+
+
+def preflight(item: dict, versions: dict) -> dict:
+    """Apakah target masuk rentang versi CVE? Parsed dari deskripsi NVD.
+
+    Deskripsi PHP memuat beberapa cabang, mis. "8.2.* before 8.2.31, 8.3.*
+    before 8.3.31, 8.4.* before 8.4.21". Cabang yang cocok dengan versi target
+    yang dipakai, bukan ceiling terbesar.
+    """
+    desc = (item.get("description") or "")
+    product = (item.get("product") or "").lower()
+    branches = re.findall(r"(\d+\.\d+)(?:\.\*|\.x)?[^.\n]{0,12}?before (\d+\.\d+(?:\.\d+)?)", desc)
+    if not branches:
+        return {"applicable": None, "reason": "rentang versi tidak terbaca dari deskripsi"}
+    version = ""
+    if "php" in product:
+        version = versions.get("php_version", "")
+    elif "laravel" in product:
+        version = versions.get("laravel_version", "")
+    if not version:
+        return {"applicable": None, "reason": f"versi target untuk {product} tidak terdeteksi",
+                "branches": branches}
+
+    def parse(v):
+        return tuple(int(x) for x in re.findall(r"\d+", v))
+
+    tup = parse(version)
+    mm = f"{tup[0]}.{tup[1]}" if len(tup) >= 2 else ""
+    for prefix, ceiling in branches:
+        if prefix == mm:
+            ceil = parse(ceiling)
+            t = tup + (0,) * (len(ceil) - len(tup))
+            applies = t < ceil
+            return {"applicable": applies, "target_version": version,
+                    "branch": f"{prefix}.x", "fixed_at": ceiling,
+                    "reason": ("target di bawah fix di cabang ini" if applies
+                               else f"target {version} >= fix {ceiling} di cabang {prefix}.x")}
+    return {"applicable": None, "reason": f"cabang {mm}.x tidak ada di rentang CVE",
+            "branches": branches}
+
+
+def classify(output: str) -> int:
+    level = 0
+    for lv, pats in LEVEL_MARKERS:
+        if any(re.search(p, output) for p in pats):
+            level = max(level, lv)
+    return level
+
+
+def ledger_key(cve: str, target: str) -> str:
+    return f"{cve}|{target}"
+
+
+def load_ledger() -> dict:
+    return json.loads(LEDGER.read_text()) if LEDGER.exists() else {}
+
+
+def save_ledger(data: dict) -> None:
+    LEDGER.parent.mkdir(parents=True, exist_ok=True)
+    LEDGER.write_text(json.dumps(data, indent=1, sort_keys=True))
+
+
+def already_done(cve: str, target: str) -> int:
+    entry = load_ledger().get(ledger_key(cve, target), {})
+    if time.time() - entry.get("ts", 0) < 86400 and entry.get("level", 0) >= 2:
+        return entry["level"]
+    return 0
+
+
+def record(cve: str, target: str, level: int) -> None:
+    data = load_ledger()
+    data[ledger_key(cve, target)] = {"ts": int(time.time()), "level": level}
+    save_ledger(data)
+
+
 def run_live(cve: str, base: str) -> dict:
     folders = [f for f in discover() if f.name == cve] or [d for d in _all_folders() if d.name == cve]
     if not folders:
@@ -93,11 +184,30 @@ def run_live(cve: str, base: str) -> dict:
     folder = folders[0]
     if not in_scope(base):
         return {"cve": cve, "target": base, "error": "host tidak ada di scope.json"}
+    head = banner(base)
+    item = {}
+    try:
+        import web_cve
+        item = web_cve.lookup(cve)
+    except ImportError:
+        pass
+    versions = target_versions(base) if item else {}
+    pre = preflight(item, versions) if item else {"applicable": None, "reason": "CVE tidak ada di indeks"}
+    if pre.get("applicable") is False:
+        report = {"cve": cve, "mode": "live", "target": base, "banner": head,
+                  "preflight": pre, "applicable": False, "ok": False,
+                  "skipped": "target sudah di atas versi fix",
+                  "ts": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())}
+        REPORTS.mkdir(parents=True, exist_ok=True)
+        (REPORTS / f"auto-chain-{cve}-{int(time.time())}.json").write_text(json.dumps(report, indent=1))
+        return report
     pocs = [p for p in poc_files(folder) if targetable(p)]
     if not pocs:
-        return {"cve": cve, "target": base, "applicable": False,
+        return {"cve": cve, "target": base, "preflight": pre, "applicable": False,
                 "reason": "driver hanya lab-orchestrator, tidak menerima target"}
-    head = banner(base)
+    done = already_done(cve, base)
+    if done:
+        return {"cve": cve, "target": base, "preflight": pre, "skipped": f"sudah L{done} < 24 jam"}
     steps = []
     for poc in pocs:
         cmd = f"python3 {poc} {base}" if poc.suffix == ".py" else f"bash {poc} {base}"
@@ -109,7 +219,11 @@ def run_live(cve: str, base: str) -> dict:
                           "s": round(time.time() - t0, 1)})
         except subprocess.TimeoutExpired:
             steps.append({"step": f"live-{poc.stem}", "run": cmd, "exit": -1, "err": "timeout"})
-    report = {"cve": cve, "mode": "live", "target": base, "banner": head, "steps": steps,
+    combined = "\n".join((st.get("out") or "") + (st.get("err") or "") for st in steps)
+    level = classify(combined)
+    record(cve, base, level)
+    report = {"cve": cve, "mode": "live", "target": base, "banner": head, "preflight": pre,
+              "proof_level": level, "steps": steps,
               "ok": all(s["exit"] == 0 for s in steps),
               "ts": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())}
     REPORTS.mkdir(parents=True, exist_ok=True)
