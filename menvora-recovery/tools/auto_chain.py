@@ -143,12 +143,57 @@ def preflight(item: dict, versions: dict) -> dict:
             "branches": branches}
 
 
-def classify(output: str) -> int:
+# Bukti negatif: kalau ini muncul, klaim sukses di output diabaikan.
+FAILURE_MARKERS = [
+    r"Traceback \(most recent call last\)",
+    r"\bnot vulnerable\b",
+    r"\bROWS=0\b",
+    r"\bno match\b",
+    r"\bFAIL\b",
+    r"\bBLOCKED\b",
+    r"\bblocked by (?:waf|cloudflare)\b",
+    r"\btimeout\b",
+    r"Connection refused",
+    r"Name or service not known",
+]
+
+# Level 3/4 hanya sah kalau ada DATA konkret, bukan kata "secret" saja.
+CONCRETE = {
+    4: (r"uid=\d+\(", r"\bgid=\d+\(", r"FLAG-[A-Z0-9]{3,}", r"root:x:0:0", r"shell acquired"),
+    3: (r"ROWS=[1-9]\d*\s*\[.*\S.*\]", r"ADMIN-FLAG", r"[A-Za-z0-9_]*TOKEN-[A-Z0-9]{3,}",
+        r"[A-Za-z0-9_]*APIKEY-[A-Z0-9]{3,}"),
+}
+
+
+def assess(output: str, proof_dir: Path | None = None, started_at: float = 0.0) -> dict:
+    """Tentukan level bukti + keyakinan, dengan penjaga false positive.
+
+    Aturan:
+      - penanda kegagalan membatalkan klaim sukses (respon 200 bukan bukti);
+      - L4 butuh uid/gid/FLAG; L3 butuh baris data konkret;
+      - artefak proof yang dibuat setelah run menaikkan keyakinan ke high.
+    """
+    fails = [p for p in FAILURE_MARKERS if re.search(p, output)]
     level = 0
     for lv, pats in LEVEL_MARKERS:
         if any(re.search(p, output) for p in pats):
             level = max(level, lv)
-    return level
+    concrete = level >= 3 and any(re.search(p, output) for p in CONCRETE.get(level, ()))
+    if fails and not concrete:
+        return {"level": 0, "confidence": "low", "reasons": [f"failure marker: {f}" for f in fails[:3]]}
+    if level >= 3 and not concrete:
+        return {"level": 2, "confidence": "low",
+                "reasons": ["klaim L3+ tanpa data konkret", *[f"failure marker: {f}" for f in fails[:2]]]}
+    artifact = False
+    if proof_dir and proof_dir.exists():
+        artifact = any(f.stat().st_mtime >= started_at for f in proof_dir.rglob("*") if f.is_file())
+    confidence = "high" if (concrete and not fails) or (level >= 3 and artifact) else ("medium" if level else "low")
+    reasons = []
+    if fails:
+        reasons += [f"failure marker (diabaikan karena ada data konkret): {f}" for f in fails[:2]]
+    if artifact:
+        reasons.append("artefak proof baru dibuat saat run")
+    return {"level": level, "confidence": confidence, "reasons": reasons}
 
 
 def ledger_key(cve: str, target: str) -> str:
@@ -175,6 +220,34 @@ def record(cve: str, target: str, level: int) -> None:
     data = load_ledger()
     data[ledger_key(cve, target)] = {"ts": int(time.time()), "level": level}
     save_ledger(data)
+
+
+def snapshot(url: str) -> dict:
+    """Kontrol negatif: keadaan host sebelum payload dikirim."""
+    import hashlib
+    r = fetch_basic(url)
+    body = r.get("body", "")
+    return {"status": r.get("status"), "len": len(body),
+            "sha256": hashlib.sha256(body.encode("utf-8", "replace")).hexdigest()[:16],
+            "ts": time.time()}
+
+
+def oracle_check(url: str, before: dict) -> dict:
+    """Bandingkan keadaan host sesudah run dengan baseline."""
+    after = snapshot(url)
+    changed = (after["sha256"] != before["sha256"]) or (after["status"] != before["status"])
+    return {"changed": changed, "before": before, "after": after}
+
+
+def fetch_basic(url: str, timeout: int = 15) -> dict:
+    req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0", "Accept": "*/*"})
+    try:
+        with urllib.request.urlopen(req, timeout=timeout) as r:
+            return {"status": r.status, "body": r.read(200000).decode("utf-8", "replace")}
+    except urllib.error.HTTPError as e:
+        return {"status": e.code, "body": (e.read(100000).decode("utf-8", "replace") if e.fp else "")}
+    except Exception:  # noqa: BLE001
+        return {"status": 0, "body": ""}
 
 
 def run_live(cve: str, base: str) -> dict:
@@ -208,6 +281,8 @@ def run_live(cve: str, base: str) -> dict:
     done = already_done(cve, base)
     if done:
         return {"cve": cve, "target": base, "preflight": pre, "skipped": f"sudah L{done} < 24 jam"}
+    baseline = snapshot(base)
+    started_at = time.time()
     steps = []
     for poc in pocs:
         cmd = f"python3 {poc} {base}" if poc.suffix == ".py" else f"bash {poc} {base}"
@@ -220,11 +295,16 @@ def run_live(cve: str, base: str) -> dict:
         except subprocess.TimeoutExpired:
             steps.append({"step": f"live-{poc.stem}", "run": cmd, "exit": -1, "err": "timeout"})
     combined = "\n".join((st.get("out") or "") + (st.get("err") or "") for st in steps)
-    level = classify(combined)
-    record(cve, base, level)
+    verdict = assess(combined, folder / "proof", started_at)
+    level = verdict["level"]
+    oracle = oracle_check(base, baseline)
+    if oracle.get("changed") is False and level >= 2 and verdict["confidence"] != "high":
+        verdict["reasons"].append("tidak ada perubahan state pada target (oracle)")
+        verdict["confidence"] = "low"
+    record(cve, base, level if verdict["confidence"] != "low" else 0)
     report = {"cve": cve, "mode": "live", "target": base, "banner": head, "preflight": pre,
-              "proof_level": level, "steps": steps,
-              "ok": all(s["exit"] == 0 for s in steps),
+              "proof_level": level, "verdict": verdict, "oracle": oracle, "steps": steps,
+              "ok": level >= 2 and verdict["confidence"] != "low",
               "ts": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())}
     REPORTS.mkdir(parents=True, exist_ok=True)
     (REPORTS / f"auto-chain-{cve}-{int(time.time())}.json").write_text(json.dumps(report, indent=1))

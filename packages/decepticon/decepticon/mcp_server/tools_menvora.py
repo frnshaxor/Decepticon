@@ -31,7 +31,9 @@ def register_menvora_tools(mcp: FastMCP) -> None:
     if str(tools) not in sys.path:
         sys.path.insert(0, str(tools))
     try:
+        import appsec
         import auto_chain
+        import recon_deep
         import waf
         import waf_chain
         import web_cve
@@ -69,6 +71,31 @@ def register_menvora_tools(mcp: FastMCP) -> None:
         if cve:
             return auto_chain.run_chain(cve)
         return {"chains": [str(p) for p in auto_chain.write_specs()]}
+
+    @mcp.tool()
+    def recon_deep(url: str, depth: int = 2) -> dict:
+        """Deep host recon: tech, crawl, JS endpoints, params, sensitive paths."""
+        return recon_deep.run(url, depth)
+
+    @mcp.tool()
+    def cve_fit(host: str) -> dict:
+        """Match recon fingerprint of a host against the local CVE index."""
+        return recon_deep.cve_fit(host)
+
+    @mcp.tool()
+    def appsec_discover(url: str) -> dict:
+        """Crawl links, forms, scripts, robots and sitemap for one URL."""
+        return appsec.discover(url)
+
+    @mcp.tool()
+    def appsec_session(url: str, email: str, password: str) -> dict:
+        """Log in and persist cookies for later authenticated requests."""
+        return appsec.session(url, email, password)
+
+    @mcp.tool()
+    def appsec_scan(url: str, cookie_file: str = "") -> dict:
+        """Scan a host after a session is established."""
+        return appsec.scan(url, cookie_file)
 
     @mcp.tool()
     def web_cve_lookup(cve: str) -> dict:

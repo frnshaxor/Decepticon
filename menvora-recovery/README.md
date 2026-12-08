@@ -19,6 +19,22 @@ was built on top of upstream Decepticon, so the work is not lost again.
 - The `custom/menvora` model behind LiteLLM.
 - Exact tool schemas of the lost MCP (only names and usage survive).
 
+## Merged into the Decepticon MCP server
+
+`packages/decepticon/decepticon/mcp_server/tools_menvora.py` registers 13 tools
+from this recovery layer, wired in `server.py` via `register_menvora_tools(mcp)`:
+
+```
+waf_classify  waf_origin  waf_learn  waf_assess  waf_chain
+recon_deep    cve_fit
+auto_chain
+appsec_discover  appsec_session  appsec_scan
+web_cve_lookup   web_cve_match
+```
+
+Semua tetap bisa dipakai tanpa MCP lewat CLI:
+`python3 menvora_tools.py <tool> [args]`.
+
 ## What is reimplemented here
 
 ```
