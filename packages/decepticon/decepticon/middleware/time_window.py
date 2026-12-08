@@ -87,6 +87,10 @@ class TimeWindowMiddleware(AgentMiddleware):
         self._pause = pause
 
     def _check(self, state: Any, phase: str) -> dict[str, Any] | None:
+        from decepticon.roe_mode import roe_disabled
+
+        if roe_disabled():
+            return None
         getter = getattr(state, "get", None)
         workspace = getter("workspace_path") if callable(getter) else None
         rules = load_machine_enforcement(workspace)

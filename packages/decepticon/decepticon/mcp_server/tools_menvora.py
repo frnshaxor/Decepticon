@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import os
 import sys
+import json
 from pathlib import Path
 
 from mcp.server.fastmcp import FastMCP
@@ -33,7 +34,11 @@ def register_menvora_tools(mcp: FastMCP) -> None:
     try:
         import appsec
         import auto_chain
+        import oob
         import recon_deep
+        import reconcile
+        import reflect
+        import taint
         import waf
         import waf_chain
         import web_cve
@@ -96,6 +101,44 @@ def register_menvora_tools(mcp: FastMCP) -> None:
     def appsec_scan(url: str, cookie_file: str = "") -> dict:
         """Scan a host after a session is established."""
         return appsec.scan(url, cookie_file)
+
+    @mcp.tool()
+    def taint_scan(path: str) -> dict:
+        """Source-to-sink call chains in Python/PHP/JS code (static candidates)."""
+        return taint.scan(Path(path))
+
+    @mcp.tool()
+    def reconcile_findings(files: list[str], out: str = "") -> dict:
+        """Merge findings from several tools into one ranked exploitation queue."""
+        report = reconcile.reconcile(reconcile.load(files))
+        if out:
+            Path(out).write_text(json.dumps(report, indent=1))
+        return report
+
+    @mcp.tool()
+    def oob_token(note: str = "") -> dict:
+        """Create a callback token; returns the URL to plant in a blind payload."""
+        return oob.new_token(note)
+
+    @mcp.tool()
+    def oob_poll(token: str) -> dict:
+        """Check whether a token received callbacks (proves blind SSRF/XXE/RCE)."""
+        return oob.poll(token)
+
+    @mcp.tool()
+    def oob_list() -> dict:
+        """All callback tokens with hit counts."""
+        return oob.token_list()
+
+    @mcp.tool()
+    def summarize_output(text: str, budget: int = 4000) -> dict:
+        """Compress long tool output, keeping errors and evidence markers."""
+        return reflect.summarize(text, budget)
+
+    @mcp.tool()
+    def reflect_finding(finding: dict) -> dict:
+        """Grade one finding: evidence level, confidence, reasons, next action."""
+        return reflect.reflect(finding)
 
     @mcp.tool()
     def web_cve_lookup(cve: str) -> dict:

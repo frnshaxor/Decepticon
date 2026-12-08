@@ -22,6 +22,10 @@ import appsec  # noqa: E402
 import waf  # noqa: E402
 import auto_chain  # noqa: E402
 import recon_deep  # noqa: E402
+import oob  # noqa: E402
+import reconcile  # noqa: E402
+import reflect  # noqa: E402
+import taint  # noqa: E402
 import waf_chain  # noqa: E402
 import web_cve  # noqa: E402
 
@@ -34,6 +38,11 @@ TOOLS = {
     "auto_chain": lambda a: auto_chain.cli(a),
     "recon_deep": lambda a: recon_deep.run(a[0], int(a[1]) if len(a) > 1 else 2),
     "cve_fit": lambda a: recon_deep.cve_fit(a[0]),
+    "taint": lambda a: taint.main(a),
+    "reconcile": lambda a: reconcile.main(a),
+    "oob_token": lambda a: oob.main(["--note", a[0]] if a else []),
+    "oob_poll": lambda a: oob.main(["--poll", a[0]]),
+    "summary": lambda a: reflect.main(a),
     "web_cve_lookup": lambda a: web_cve.lookup(a[0]),
     "web_cve_catalog": lambda a: web_cve.catalog(a[0] if a else "", int(a[1]) if len(a) > 1 else 50),
     "web_cve_match": lambda a: web_cve.match(a[0], a[1] if len(a) > 1 else ""),

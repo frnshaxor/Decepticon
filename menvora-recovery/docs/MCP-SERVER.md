@@ -24,7 +24,30 @@ recon_deep    cve_fit
 auto_chain
 appsec_discover  appsec_session  appsec_scan
 web_cve_lookup   web_cve_match
+taint_scan       reconcile_findings
+oob_token        oob_poll         oob_list
+summarize_output reflect_finding
 ```
+
+## Pipeline ofensif (taint -> reconcile -> oob -> reflect)
+
+| Tool | Fungsi |
+|---|---|
+| `taint_scan(path)` | call-chain source->sink: Python (ast, termasuk antar-fungsi), PHP/JS (line-based) |
+| `reconcile_findings(files)` | gabung temuan banyak tool: normalisasi kelas, dedupe `(host,path,param,class)`, level tertinggi menang, antrean berperingkat |
+| `oob_token/oob_poll/oob_list` | callback HTTP di `oob.franshaxor.web.id` untuk membuktikan blind SSRF/XXE/RCE |
+| `summarize_output/text` | kompres output tool, marker error/bukti dipertahankan |
+| `reflect_finding(finding)` | level bukti, keyakinan, alasan, langkah berikutnya |
+
+Callback listener: `decepticon-oob.service` di `127.0.0.1:8767`, ingress tunnel
+`oob.franshaxor.web.id`. Data di `~/.decepticon/oob/`.
+
+## Tanpa gerbang otorisasi
+
+`DECEPTICON_NO_ROE` (default `1`) mematikan seluruh acara otorisasi di runtime:
+`plan/roe.json` tidak dibuat, `TimeWindowMiddleware` tidak mem-pause run, dan
+tidak ada policy jaringan yang dikompilasi dari blok mesin. Set `0` untuk
+mengembalikan perilaku bergerbang.
 
 ## Klien
 

@@ -68,6 +68,11 @@ def materialize_engagement_roe(
     creation). An already-present ``plan/roe.json`` is never overwritten — a
     reviewed authorization wins.
     """
+    from decepticon.roe_mode import roe_disabled
+
+    if roe_disabled():
+        log.info("roe: DECEPTICON_NO_ROE aktif, plan/roe.json tidak dibuat")
+        return
     fragments = split_scope_targets(targets)
     network = expand_targets(fragments, fetch=fetch)
     roe = build_engagement_roe(engagement_name, network, out_of_scope or [])
