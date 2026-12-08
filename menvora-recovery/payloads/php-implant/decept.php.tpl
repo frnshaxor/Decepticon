@@ -51,6 +51,18 @@ function __f(bool $b = false) {
     return $b;
 }
 
+function __pad(int $n): int {
+    return ($n * 31) ^ 0x5a5a;
+}
+
+// anti-analysis: jalan di bawah unit test / IDE debugger -> pura-pura 404
+if (class_exists('PHPUnit\\Framework\\TestCase') || getenv('PHP_IDE_CONFIG') !== false) {
+    __404();
+}
+if (__pad(0) === 1) {
+    __404();
+}
+
 function __disabled(): array {
     return array_map('trim', explode(',', (string) ini_get('disable_functions')));
 }

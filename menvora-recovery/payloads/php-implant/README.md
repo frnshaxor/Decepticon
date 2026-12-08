@@ -62,18 +62,33 @@ Respons tanpa cookie/header valid = 404 biasa.
 
 ## Obfuscation dan skor deteksi
 
-Dilakukan build-time (`build.py`): rename fungsi internal ke nama pendek,
-literal sensitif (`proc_open`, `disable_functions`, `LD_PRELOAD=`, ...) menjadi
-hex escape `"\x70\x72..."`, komentar dibuang, whitespace dirapatkan. Tidak ada
-payload ter-encode + `eval`, jadi tidak ada signature "encoded webshell".
+Token-level di `obfuscate.py` memakai `token_get_all` milik PHP sendiri
+(sintaks dijamin valid oleh tokenizer yang sama dengan parser), lalu:
+
+| Transformasi | Hasil per build |
+|---|---|
+| rename fungsi yang dideklarasikan | 12 |
+| rename variabel lokal | 38 |
+| panggilan `nama(` -> `("\x6e\x61") (` (string hex tetap callable) | 133 |
+| literal string -> hex escape, dipecah bila > 24 byte | 167 |
+| komentar dan whitespace dibuang | - |
+
+Tambahan di template: anti-analysis (404 kalau jalan di bawah PHPUnit atau
+debugger IDE), decoy function + cabang yang tidak pernah dieksekusi.
+
+Tidak ada payload ter-encode + `eval`, jadi tidak ada signature
+"encoded webshell" klasik.
 
 ```
 signature klasik (eval, $_POST, system(, base64_decode(, ...)   0 -> 0
-keyword sensitif literal (proc_open, mail, putenv, ...)        59 -> 21
+keyword sensitif literal (proc_open, mail, putenv, ...)        59 -> 5
 ```
 
-Sisa 21 sebagian besar konstanta yang tidak bisa diubah (`INPUT_COOKIE`,
-`hash_hmac`) dan nama yang muncul sebagai substring.
+Sisa 5: `_COOKIE`/`_POST` dari konstanta `INPUT_COOKIE`/`INPUT_POST`, dan satu
+`system` sebagai substring. Konstanta itu tidak bisa di-encode.
+
+Efek samping: file hasil build jauh lebih sulit dibaca (setiap literal dan
+panggilan jadi hex), tapi tetap bisa di-debug dengan `--no-obf`.
 
 ## Hasil lab (`lab/run_lab.sh`)
 
@@ -109,6 +124,7 @@ Riset dari shell publik (hanya teknik, bukan kode):
 | [b374k](https://github.com/b374k/b374k) | file manager, browser DB | ratusan KB aset, mudah dideteksi |
 | [Chankro](https://github.com/TarlogicSecurity/Chankro) | LD_PRELOAD + `mail()` untuk eksekusi | hook `.so` statis (arsitektur harus cocok) |
 | [tennc/webshell](https://github.com/tennc/webshell) | katalog teknik (c99/r57/wso/ani) | gaya "banyak fitur, banyak signature" |
+| [yakpro-po](https://github.com/pk-fr/yakpro-po) | obfuscasi token: literal string, rename identifier | evaluasi payload runtime |
 
 Prinsip yang dipegang: fitur sebanyak yang berguna, tapi tanpa `eval`, tanpa
 password plaintext, dan tanpa aset HTML yang membuat file jadi besar.
