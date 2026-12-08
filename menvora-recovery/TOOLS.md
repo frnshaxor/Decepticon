@@ -30,6 +30,7 @@ Sources: `DECEPTICON-LIVE.md` (46 tools live), `DECEPTICON-INTEGRATION.md`,
 | waf_origin | cari origin di balik WAF | `waf.py` |
 | waf_learn | rekam perilaku WAF per parameter | `waf.py` |
 | waf_assess | gabung learn -> `WAF-<host>.json` | `waf.py` |
+| waf_chain | matrix bypass -> rencana rantai otomatis + laporan | `waf_chain.py` |
 | web_fingerprint / web_fingerprint_live | stack, versi, header | `web_cve.py` (match) |
 | web_match | cocokkan fingerprint ke CVE | `web_cve.py` |
 | web_detect_plan | rencana deteksi per stack | `web_cve.py` |

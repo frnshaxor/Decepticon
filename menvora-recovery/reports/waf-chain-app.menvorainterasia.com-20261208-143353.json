@@ -1,0 +1,174 @@
+{
+ "url": "https://app.menvorainterasia.com",
+ "generated": "20261208-143353",
+ "waf": {
+  "url": "https://app.menvorainterasia.com",
+  "ip": "46.250.227.158",
+  "status": 200,
+  "server": "LiteSpeed",
+  "class": "origin",
+  "via": ""
+ },
+ "matrix": [
+  {
+   "sig": "log4j",
+   "placement": "query",
+   "status": 404,
+   "state": "passed",
+   "len": 923
+  },
+  {
+   "sig": "log4j",
+   "placement": "header",
+   "status": 404,
+   "state": "passed",
+   "len": 923
+  },
+  {
+   "sig": "log4j",
+   "placement": "cookie",
+   "status": 404,
+   "state": "passed",
+   "len": 923
+  },
+  {
+   "sig": "log4j",
+   "placement": "path",
+   "status": 404,
+   "state": "passed",
+   "len": 923
+  },
+  {
+   "sig": "log4j",
+   "placement": "body-form",
+   "status": 404,
+   "state": "passed",
+   "len": 923
+  },
+  {
+   "sig": "log4j",
+   "placement": "body-json",
+   "status": 404,
+   "state": "passed",
+   "len": 923
+  },
+  {
+   "sig": "log4j",
+   "placement": "body-text",
+   "status": 404,
+   "state": "passed",
+   "len": 923
+  },
+  {
+   "sig": "log4j",
+   "placement": "body-xml",
+   "status": 404,
+   "state": "passed",
+   "len": 923
+  },
+  {
+   "sig": "log4j",
+   "placement": "body-chunked",
+   "status": 404,
+   "state": "passed",
+   "len": 923
+  },
+  {
+   "sig": "shellshock",
+   "placement": "query",
+   "status": 404,
+   "state": "passed",
+   "len": 923
+  },
+  {
+   "sig": "shellshock",
+   "placement": "header",
+   "status": 400,
+   "state": "passed",
+   "len": 769
+  },
+  {
+   "sig": "shellshock",
+   "placement": "cookie",
+   "status": 404,
+   "state": "passed",
+   "len": 923
+  },
+  {
+   "sig": "shellshock",
+   "placement": "path",
+   "status": 404,
+   "state": "passed",
+   "len": 923
+  },
+  {
+   "sig": "shellshock",
+   "placement": "body-form",
+   "status": 404,
+   "state": "passed",
+   "len": 923
+  },
+  {
+   "sig": "shellshock",
+   "placement": "body-json",
+   "status": 404,
+   "state": "passed",
+   "len": 923
+  },
+  {
+   "sig": "shellshock",
+   "placement": "body-text",
+   "status": 404,
+   "state": "passed",
+   "len": 923
+  },
+  {
+   "sig": "shellshock",
+   "placement": "body-xml",
+   "status": 404,
+   "state": "passed",
+   "len": 923
+  },
+  {
+   "sig": "shellshock",
+   "placement": "body-chunked",
+   "status": 404,
+   "state": "passed",
+   "len": 923
+  }
+ ],
+ "analysis": {
+  "shellshock": {
+   "blocked": [],
+   "passed": [
+    "body-chunked",
+    "body-form",
+    "body-json",
+    "body-text",
+    "body-xml",
+    "cookie",
+    "header",
+    "path",
+    "query"
+   ],
+   "bypass_body": []
+  },
+  "log4j": {
+   "blocked": [],
+   "passed": [
+    "body-chunked",
+    "body-form",
+    "body-json",
+    "body-text",
+    "body-xml",
+    "cookie",
+    "header",
+    "path",
+    "query"
+   ],
+   "bypass_body": []
+  }
+ },
+ "bypass": {},
+ "verdict": "inconclusive: tidak ada penempatan yang diblokir"
+}

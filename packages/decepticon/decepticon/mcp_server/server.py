@@ -33,6 +33,7 @@ from decepticon.mcp_server.plugins import PluginClient
 from decepticon.mcp_server.tools_blue import register_blue_tools
 from decepticon.mcp_server.tools_interactive import register_interactive_tools
 from decepticon.mcp_server.tools_lifecycle import register_lifecycle_tools
+from decepticon.mcp_server.tools_menvora import register_menvora_tools
 from decepticon.mcp_server.tools_plugins import register_plugin_tools
 
 
@@ -55,6 +56,7 @@ def build_server(
     verifier, auth = build_auth(cfg, host=host, port=port)
     mcp = FastMCP("decepticon", host=host, port=port, token_verifier=verifier, auth=auth)
     register_lifecycle_tools(mcp, engagements, cfg)
+    register_menvora_tools(mcp)
     register_interactive_tools(mcp, engagements)
     register_blue_tools(mcp, blue_client or BlueClient())
     register_plugin_tools(

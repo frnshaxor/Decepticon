@@ -31,12 +31,22 @@ def _fetch(url: str, headers: dict | None = None, timeout: int = 15) -> dict:
     ctx.verify_mode = ssl.CERT_NONE
     req = urllib.request.Request(url, headers={"User-Agent": UA, **(headers or {})})
     t0 = time.time()
-    with urllib.request.urlopen(req, timeout=timeout, context=ctx) as resp:
-        body = resp.read(300000)
+    try:
+        with urllib.request.urlopen(req, timeout=timeout, context=ctx) as resp:
+            body = resp.read(300000)
+            return {
+                "url": resp.geturl(),
+                "status": resp.status,
+                "headers": {k: v for k, v in resp.headers.items()},
+                "body": body[:4000].decode("utf-8", "replace"),
+                "ms": int((time.time() - t0) * 1000),
+            }
+    except urllib.error.HTTPError as exc:
+        body = exc.read(300000)
         return {
-            "url": resp.geturl(),
-            "status": resp.status,
-            "headers": {k: v for k, v in resp.headers.items()},
+            "url": url,
+            "status": exc.code,
+            "headers": {k: v for k, v in (exc.headers or {}).items()},
             "body": body[:4000].decode("utf-8", "replace"),
             "ms": int((time.time() - t0) * 1000),
         }
