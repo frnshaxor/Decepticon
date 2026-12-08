@@ -1,0 +1,12 @@
+# kunci dan artefak build tidak masuk repo
+decept.key
+*.so
+decept.php
+decept.phtml
+decept.php5
+decept.pht
+decept.phar
+decept.jpg
+.htaccess
+.user.ini
+__pycache__/
