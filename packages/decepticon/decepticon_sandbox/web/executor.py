@@ -157,6 +157,11 @@ def run_playwright_fallback(
     if choice.startswith("playwright_mcp"):
         choice = "playwright_mobile_chrome" if "mobile" in choice else "playwright_real_chrome"
 
+    # CloakBrowser: stealth Chromium for Turnstile / bot walls. Opt-in so the
+    # default path stays unchanged.
+    if (os.environ.get("INSANE_BROWSER") or "").strip().lower() in ("cloak", "cloakbrowser"):
+        choice = "cloakbrowser_chrome"
+
     t0 = time.time()
     att = Attempt(
         phase="fallback",
@@ -176,6 +181,7 @@ def run_playwright_fallback(
     template_map = {
         "playwright_real_chrome": "playwright_real_chrome.js",
         "playwright_mobile_chrome": "playwright_mobile_chrome.js",
+        "cloakbrowser_chrome": "cloakbrowser_chrome.js",
     }
     template = template_map.get(choice)
     if template is None:
