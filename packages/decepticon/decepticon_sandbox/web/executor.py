@@ -160,8 +160,9 @@ def run_playwright_fallback(
     # CloakBrowser: stealth Chromium for Turnstile / bot walls. Opt-in and
     # only when a license key exists; otherwise keep the Playwright path so a
     # missing key never breaks a fetch.
-    if ((os.environ.get("INSANE_BROWSER") or "").strip().lower() in ("cloak", "cloakbrowser")
-            and os.environ.get("CLOAKBROWSER_LICENSE_KEY")):
+    _cloak_key = bool(os.environ.get("CLOAKBROWSER_LICENSE_KEY")) or os.path.exists(
+        os.path.expanduser("~/.cloakbrowser/license.key"))
+    if (os.environ.get("INSANE_BROWSER") or "").strip().lower() in ("cloak", "cloakbrowser") and _cloak_key:
         choice = "cloakbrowser_chrome"
 
     t0 = time.time()

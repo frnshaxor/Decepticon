@@ -34,8 +34,8 @@ async function readStdinJson() {
 }
 
 (async () => {
-  if (!process.env.CLOAKBROWSER_LICENSE_KEY) {
-    throw new Error('CLOAKBROWSER_LICENSE_KEY not set; falling back is handled by executor.py');
+  if (!process.env.CLOAKBROWSER_LICENSE_KEY && !require('fs').existsSync(require('os').homedir() + '/.cloakbrowser/license.key')) {
+    throw new Error('no CloakBrowser license key (env or ~/.cloakbrowser/license.key); executor.py keeps the Playwright path');
   }
   const input = await readStdinJson();
   const url = input.url;
