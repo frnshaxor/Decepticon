@@ -37,24 +37,30 @@ web_cve_lookup   web_cve_match
 opencode tidak bisa memakai URL loopback untuk MCP remote (gagal konek), karena
 itu jalur lokal memakai stdio dan jalur publik memakai domain tunnel.
 
-## Tunnel
+## Tunnel (aktif)
 
-`decepticon.franshaxor.web.id` ada di akun Cloudflare yang berbeda dari akun MCP
-yang aktif (`Franshax1033`, isinya `menvorainterasia.com` + `nusarouter.web.id`).
-Tunnel harus dibuat dari akun pemilik zone itu:
+Dibuat lewat MCP `cloudflare-franshaxor` (akun `Alvin.krisdianto69@gmail.com`,
+zone `franshaxor.web.id`), bukan lewat CLI, karena akun ini tidak punya cert.pem
+di box:
 
-```bash
-# A. dengan API token akun tersebut (Account:Cloudflare Tunnel:Edit, Zone:DNS:Edit)
-scripts/tunnel_decepticon.sh --api-token <TOKEN> franshaxor.web.id
-
-# B. dengan tunnel token dari dashboard (Zero Trust > Networks > Tunnels)
-scripts/tunnel_decepticon.sh --tunnel-token <TOKEN>
+```
+tunnel   decepticon          86f7b1d9-9acf-4e46-b930-708b1da18fa9   status healthy, 1 koneksi
+ingress  decepticon.franshaxor.web.id -> http://127.0.0.1:8765
+         (catch-all http_status:404)
+dns      decepticon.franshaxor.web.id CNAME <tunnel>.cfargotunnel.com, proxied
+         (menggantikan A 185.205.222.174 yang lama)
+service  cloudflared-decepticon.service  /etc/cloudflared/decepticon.env
 ```
 
-Skrip A membuat tunnel `decepticon`, ingress `http://127.0.0.1:8765`, CNAME
-`decepticon` -> `<tunnel>.cfargotunnel.com`, lalu memasang
-`cloudflared-decepticon.service`. Skrip B hanya memasang service (hostname
-diarahkan di dashboard).
+Catatan: skema tool MCP `tunnels_config_update` mewajibkan `hostname` di setiap
+rule, sedangkan API Cloudflare minta catch-all tanpa hostname. Nilai
+`hostname: ""` memenuhi keduanya.
+
+Token tunnel bisa diambil ulang kapan saja:
+
+```
+tools["cloudflare-franshaxor"].tunnels_token_get(account_id, tunnel_id)
+```
 
 ## Uji
 
