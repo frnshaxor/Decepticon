@@ -14,8 +14,8 @@ python3 build.py --no-obf        # debug, apa adanya
 ```
 
 Output: `decept.php`, varian ekstensi (`.phtml/.php5/.pht/.phar`), polyglot
-`decept.jpg` (GIF89a) dan `decept.png` (PNG 1x1 valid), `decept.key` (0600),
-`.htaccess`, `.user.ini`.
+`decept.jpg` (GIF89a) dan `decept.png` (PNG 1x1 valid), `loader.php`/`loader.phtml`
+(stage-1 kecil), `loader.png`, `decept.key` (0600), `.htaccess`, `.user.ini`.
 
 ## Pakai
 
@@ -51,7 +51,7 @@ window +-300 detik, hash_equals, kunci 32 byte (4 fragmen hex)
 |---|---|
 | `p` | probe: uid, user, php, sapi, uname, cwd, self, disable_functions, open_basedir, vektor exec, dir writable, ekstensi |
 | `e` | eksekusi (proc_open -> popen -> shell_exec -> system/passthru/exec, dinamis) |
-| `r` / `w` / `l` | baca (dengan `offset:length`), tulis, daftar file |
+| `r` / `w` / `a` / `l` | baca (dengan `offset:length`), tulis, append, daftar file |
 | `f` | cari `.env`, `wp-config.php`, `config.php`, `.my.cnf`, kunci SSH, dsb. + baris kredensial |
 | `s` | kumpulkan kunci SSH dan authorized_keys |
 | `t` | tes port `host:port` (fsockopen) |
@@ -61,7 +61,23 @@ window +-300 detik, hash_equals, kunci 32 byte (4 fragmen hex)
 | `z` | self-destruct (`unlink(__FILE__)`) |
 | `b` | bypass LD_PRELOAD + `mail()`: kirim `.so`, jalankan perintah di proses sendmail |
 
-Respons tanpa cookie/header valid = 404 biasa.
+Respons tanpa cookie/header valid = 404 biasa. Flag `x` di payload mengenkripsi
+respons dengan keystream turunan nonce yang sama; flag `q` menghapus shell
+setelah respons terkirim.
+
+## Staging (loader)
+
+`loader.php` adalah stage-1 kecil dengan kanal yang sama:
+
+```
+w <path> + data     tulis stage2
+p <path>            include stage2 lalu exit (op "stage" di client)
+z <path>            hapus
+```
+
+Alurnya: upload loader (kecil, lebih mudah lolos filter ukuran) -> `write`
+implant ke direktori writable -> `stage` menjalankannya. Stage2 tidak perlu
+ekstensi yang dieksekusi.
 
 ## Obfuscation dan skor deteksi
 
@@ -114,8 +130,13 @@ hash crack md5                        [found] letmein
 ffi exec                              [ffi-fail] ffi.enable=preload (sesuai shared hosting)
 bypass LD_PRELOAD + mail()             id dieksekusi -> uid=0(root)
 profil paranoid (mail/putenv mati)     [no-bypass], tidak crash
+loader write+include stage2           jalan (probe dari stage2)
+respons terenkripsi                   jalan
+append                                jalan
 self-destruct                         file terhapus
 ```
+
+Total 18 langkah PASS.
 
 Lab memakai `php -S` + router yang meniru `AddHandler`, bukan Apache/LiteSpeed
 asli.
@@ -178,7 +199,10 @@ biasanya cukup untuk naik ke langkah berikutnya.
 ## Struktur
 
 ```
-decept.php.tpl      template sumber
+decept.php.tpl      template implant
+loader.php.tpl      template stage-1
+common.php.inc      kanal bersama (crypto, input, 404)
+obfuscate.py        obfuscator token-level (token_get_all)
 build.py            generator + obfuscator + metrik deteksi
 client.py           klien kanal HMAC-counter
 bypass/ld.c         .so LD_PRELOAD (lepas LD_PRELOAD sebelum system -> bukan fork bomb)
