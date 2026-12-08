@@ -34,6 +34,7 @@ def register_menvora_tools(mcp: FastMCP) -> None:
     try:
         import appsec
         import auto_chain
+        import manual
         import oob
         import recon_deep
         import reconcile
@@ -139,6 +140,62 @@ def register_menvora_tools(mcp: FastMCP) -> None:
     def reflect_finding(finding: dict) -> dict:
         """Grade one finding: evidence level, confidence, reasons, next action."""
         return reflect.reflect(finding)
+
+    @mcp.tool()
+    def manual_open(target: str, note: str = "") -> dict:
+        """Start a manual exploitation session against one target."""
+        return manual.open_session(target, note)
+
+    @mcp.tool()
+    def manual_request(session: str, method: str, path: str, headers: dict | None = None,
+                       body: str = "", form: dict | None = None) -> dict:
+        """Send a raw HTTP request in the session (cookies persist, everything is logged)."""
+        return manual.request(session, method, path, headers, body, form)
+
+    @mcp.tool()
+    def manual_shell(session: str, cmd: str, timeout: int = 120) -> dict:
+        """Run a local command in the session directory (payload building, encoding)."""
+        return manual.shell(session, cmd, timeout)
+
+    @mcp.tool()
+    def manual_listener(session: str, port: int = 4444) -> dict:
+        """Start a TCP listener and catch a reverse shell (same-network targets)."""
+        return manual.listener(session, port)
+
+    @mcp.tool()
+    def manual_listener_poll(session: str) -> dict:
+        """Read new output from the caught shell."""
+        return manual.listener_poll(session)
+
+    @mcp.tool()
+    def manual_listener_send(session: str, data: str) -> dict:
+        """Send commands to the caught shell."""
+        return manual.listener_send(session, data)
+
+    @mcp.tool()
+    def manual_listener_stop(session: str) -> dict:
+        """Stop the listener and close the shell."""
+        return manual.listener_stop(session)
+
+    @mcp.tool()
+    def manual_payload(kind: str, lhost: str = "", lport: int = 0, os_name: str = "linux") -> dict:
+        """Payload library: reverse_shell, bind_shell, web_shell, sqli, xss, lfi, ssrf, ssti, xxe, http_beacon."""
+        return manual.payload(kind, lhost, lport, os_name)
+
+    @mcp.tool()
+    def manual_note(session: str, text: str) -> dict:
+        """Attach a note to the session transcript."""
+        return manual.note(session, text)
+
+    @mcp.tool()
+    def manual_log(session: str, limit: int = 50) -> dict:
+        """Transcript entries for the session."""
+        return manual.log(session, limit)
+
+    @mcp.tool()
+    def manual_close(session: str) -> dict:
+        """Close the session and summarize what was done."""
+        return manual.close_session(session)
 
     @mcp.tool()
     def web_cve_lookup(cve: str) -> dict:

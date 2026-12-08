@@ -27,6 +27,9 @@ web_cve_lookup   web_cve_match
 taint_scan       reconcile_findings
 oob_token        oob_poll         oob_list
 summarize_output reflect_finding
+manual_open      manual_request   manual_shell    manual_payload
+manual_listener  manual_listener_poll  manual_listener_send  manual_listener_stop
+manual_note      manual_log       manual_close
 ```
 
 ## Pipeline ofensif (taint -> reconcile -> oob -> reflect)
@@ -38,6 +41,12 @@ summarize_output reflect_finding
 | `oob_token/oob_poll/oob_list` | callback HTTP di `oob.franshaxor.web.id` untuk membuktikan blind SSRF/XXE/RCE |
 | `summarize_output/text` | kompres output tool, marker error/bukti dipertahankan |
 | `reflect_finding(finding)` | level bukti, keyakinan, alasan, langkah berikutnya |
+
+Alur manual (seperti `appsec_*`, tapi untuk eksekusi): `manual_open` →
+`manual_request`/`manual_shell`/`manual_payload`/`manual_listener` → `manual_close`.
+Semua request, output, dan data shell tercatat di `~/.decepticon/manual/<sid>/`
+(`transcript.jsonl`, `http/`, `listener.log`). Katalog tool OSS dan gap-nya:
+`docs/TOOL-AUDIT.md`.
 
 Callback listener: `decepticon-oob.service` di `127.0.0.1:8767`, ingress tunnel
 `oob.franshaxor.web.id`. Data di `~/.decepticon/oob/`.
