@@ -26,12 +26,33 @@ appsec_discover  appsec_session  appsec_scan
 web_cve_lookup   web_cve_match
 ```
 
+## MCP Cloudflare untuk akun kedua
+
+`tools/cf_mcp.py` (entri opencode `cloudflare-franshaxor`, stdio):
+
+```
+cf_login(token)   verifikasi token ke api.cloudflare.com, simpan 0600 di /etc/cloudflare-mcp.env
+cf_whoami()       akun + zone yang terlihat token itu
+cf_api(m,p,body)  raw REST ke api.cloudflare.com dengan token yang tersimpan
+```
+
+Login dilakukan dari dalam MCP: kirim token ke `cf_login`, server memverifikasi
+lalu menampilkan akun/zone. Setelah itu tunnel untuk `franshaxor.web.id` bisa
+dibuat lewat `cf_api` (POST /accounts/<id>/cfd_tunnel, PUT .../configurations,
+POST /zones/<id>/dns_records, GET .../token).
+
+Scope token yang dibutuhkan: Account > Cloudflare Tunnel:Edit, Zone > DNS:Edit.
+
+`cloudflare-franshaxor-oauth` disediakan sebagai alternatif hosted MCP
+(`mcp.cloudflare.com`) kalau ingin OAuth lewat browser, tapi scope OAuth-nya
+read-only sehingga tidak bisa membuat tunnel atau record DNS.
+
 ## Klien
 
 | Klien | Entri config | Transport |
 |---|---|---|
 | opencode (lokal) | `decepticon` | stdio (`mcp_server.py --stdio`) |
-| opencode (publik) | `decepticon-public` | `https://decepticon.franshaxor.web.id/mcp` + bearer |
+| opencode (publik) | belum didaftarkan | `https://decepticon.franshaxor.web.id/mcp` + bearer (entri ditambah setelah tunnel hidup) |
 | lain | — | `http://127.0.0.1:8765/mcp` + bearer |
 
 opencode tidak bisa memakai URL loopback untuk MCP remote (gagal konek), karena
