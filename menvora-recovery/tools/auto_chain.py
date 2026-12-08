@@ -15,7 +15,9 @@ from __future__ import annotations
 import argparse
 import json
 import re
+import shutil
 import subprocess
+import sys
 import time
 from pathlib import Path
 
@@ -40,6 +42,23 @@ def poc_files(folder: Path) -> list[Path]:
     return sorted((folder / "poc").glob("*.py")) + sorted((folder / "poc").glob("*.sh")) if (folder / "poc").exists() else []
 
 
+def verdict_run_command(folder: Path) -> str:
+    """Prefer a `docker compose ... run ...` line from the verdict over raw poc.py.
+
+    Many PoCs must execute inside the lab network, so the host cannot resolve
+    the service names. The verdict already records the working command.
+    """
+    verdict = folder / "verdict.md"
+    if not verdict.exists():
+        return ""
+    for line in verdict.read_text(errors="replace").splitlines():
+        cmd = line.strip().strip("`").strip()
+        cmd = cmd.split(" #")[0].strip()
+        if cmd.startswith("docker compose") and " run " in cmd:
+            return cmd
+    return ""
+
+
 def chain_spec(folder: Path) -> dict:
     level = level_of(folder)
     lab = folder / "lab" / "docker-compose.yml"
@@ -47,6 +66,9 @@ def chain_spec(folder: Path) -> dict:
     steps = []
     if lab.exists():
         steps.append({"name": "lab-up", "run": f"docker compose -f {lab} up -d --build", "cwd": str(folder), "timeout": 1800})
+    verdict_cmd = verdict_run_command(folder)
+    if verdict_cmd:
+        steps.append({"name": "run-verdict", "run": verdict_cmd, "cwd": str(folder / "lab"), "timeout": 1800})
     for poc in pocs:
         cmd = f"python3 {poc}" if poc.suffix == ".py" else f"bash {poc}"
         steps.append({"name": f"run-{poc.stem}", "run": cmd, "cwd": str(folder), "timeout": 1800})
@@ -94,6 +116,8 @@ def run_chain(cve: str, timeout_extra: int = 0) -> dict:
     if not folders:
         return {"cve": cve, "error": "tidak ada PoC L2+ dengan driver"}
     folder = folders[0]
+    if shutil.disk_usage("/data").free < 4 * 2**30:
+        subprocess.run([sys.executable, "/data/workspace/BOT-Scraper-Judol/scripts/cve_gc.py"], capture_output=True)
     spec = chain_spec(folder)
     results = []
     for step in spec["steps"]:
