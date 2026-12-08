@@ -19,11 +19,13 @@ import shutil
 import subprocess
 import sys
 import time
+import urllib.request
 from pathlib import Path
 
 CVES = Path("/var/lib/openbot/OpenBot/Shared/imphnen/pentest/work/cves")
 PUBLIC = Path("/var/lib/openbot/OpenBot/Shared/imphnen/pentest/work/cves-public")
 CHAINS = Path(__file__).parent.parent / "chains"
+SCOPE = Path("/var/lib/openbot/OpenBot/Shared/imphnen/pentest/scope.json")
 REPORTS = Path(__file__).parent.parent / "reports"
 
 
@@ -112,6 +114,67 @@ def write_specs(include_public: bool = True) -> list[Path]:
     return written
 
 
+def in_scope(url: str) -> bool:
+    """The engagement scope file is the target list. Not a permission gate: it is
+    the list of hosts the operator owns."""
+    host = (url.split("//")[-1].split("/")[0].split(":")[0] or "").lower()
+    if not SCOPE.exists():
+        return False
+    try:
+        targets = [t.lower() for t in json.loads(SCOPE.read_text()).get("targets", [])]
+    except (json.JSONDecodeError, OSError):
+        return False
+    return any(host == t or host.endswith("." + t) for t in targets)
+
+
+def run_live(cve: str, base: str, timeout_extra: int = 0) -> dict:
+    """Run the CVE PoC against a live host in scope instead of the lab."""
+    folders = [f for f in discover() if f.name == cve]
+    if not folders:
+        return {"cve": cve, "error": "tidak ada PoC L2+ dengan driver"}
+    folder = folders[0]
+    if not in_scope(base):
+        return {"cve": cve, "target": base, "error": "host tidak ada di scope.json"}
+    pocs = poc_files(folder)
+    if not pocs:
+        return {"cve": cve, "target": base, "error": "tidak ada driver poc"}
+    banner = {}
+    try:
+        req = urllib.request.Request(base, headers={"User-Agent": "Mozilla/5.0"})
+        with urllib.request.urlopen(req, timeout=15) as r:
+            banner = {"status": r.status, "server": r.headers.get("Server", ""),
+                      "php": r.headers.get("X-Powered-By", "")}
+    except Exception as exc:  # noqa: BLE001
+        banner = {"error": type(exc).__name__}
+    # A driver is targetable when it reads a URL/arg from the command line.
+    targetable = [p for p in pocs if "sys.argv" in p.read_text(errors="replace")]
+    if not targetable:
+        report = {"cve": cve, "mode": "live", "target": base, "banner": banner,
+                  "applicable": False,
+                  "reason": "driver hanya menjalankan lab (tidak menerima target); jalankan via mode lab",
+                  "ts": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())}
+        REPORTS.mkdir(parents=True, exist_ok=True)
+        (REPORTS / f"auto-chain-live-{cve}-{int(time.time())}.json").write_text(json.dumps(report, indent=1))
+        return report
+    steps = []
+    for poc in targetable:
+        cmd = f"python3 {poc} {base}" if poc.suffix == ".py" else f"bash {poc} {base}"
+        t0 = time.time()
+        try:
+            proc = subprocess.run(cmd, shell=True, cwd=str(folder), capture_output=True,
+                                  text=True, timeout=600 + timeout_extra)
+            steps.append({"step": f"live-{poc.stem}", "run": cmd, "exit": proc.returncode,
+                          "out": (proc.stdout or "")[-1200:], "err": (proc.stderr or "")[-400:],
+                          "s": round(time.time() - t0, 1)})
+        except subprocess.TimeoutExpired:
+            steps.append({"step": f"live-{poc.stem}", "run": cmd, "exit": -1, "err": "timeout"})
+    report = {"cve": cve, "mode": "live", "target": base, "banner": banner, "steps": steps,
+              "ts": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())}
+    REPORTS.mkdir(parents=True, exist_ok=True)
+    (REPORTS / f"auto-chain-live-{cve}-{int(time.time())}.json").write_text(json.dumps(report, indent=1))
+    return report
+
+
 def run_chain(cve: str, timeout_extra: int = 0) -> dict:
     folders = [f for f in discover() if f.name == cve]
     if not folders:
@@ -142,16 +205,26 @@ def run_chain(cve: str, timeout_extra: int = 0) -> dict:
     return report
 
 
+def cli(argv: list[str]) -> int:
+    """Entry point used by menvora_tools.py (passes raw argv)."""
+    sys.argv = ["auto_chain", *argv]
+    return main()
+
+
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("cve", nargs="?")
     ap.add_argument("--all", action="store_true")
     ap.add_argument("--limit", type=int, default=3)
     ap.add_argument("--specs", action="store_true")
+    ap.add_argument("--target", default="", help="host in scope.json; runs the PoC live, no lab")
     args = ap.parse_args()
     if args.specs or (not args.cve and not args.all):
         written = write_specs()
         print(json.dumps({"chains": len(written), "dir": str(CHAINS)}, indent=1))
+        return 0
+    if args.cve and args.target:
+        print(json.dumps(run_live(args.cve, args.target), indent=1)[:4000])
         return 0
     if args.cve:
         print(json.dumps(run_chain(args.cve), indent=1)[:3000])
