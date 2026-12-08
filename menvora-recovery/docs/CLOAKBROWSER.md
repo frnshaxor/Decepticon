@@ -14,6 +14,18 @@ Tidak ada browser bawaan yang diganti paksa: default tetap Playwright
 (`playwright_real_chrome` / `playwright_mobile_chrome`). CloakBrowser aktif kalau
 diminta lewat env.
 
+## Free tier
+
+CloakBrowser punya key gratis (1 sesi bersamaan, binary terbaru):
+
+```bash
+npx cloakbrowser login     # butuh terminal interaktif: masukkan email, konfirmasi
+```
+
+Key disimpan di `~/.cloakbrowser/license.key`. Executor menerima key dari
+`CLOAKBROWSER_LICENSE_KEY` **atau** file itu. Karena free tier hanya 1 sesi,
+jangan jalankan dua fetch CloakBrowser bersamaan.
+
 ## Instalasi
 
 ```bash
