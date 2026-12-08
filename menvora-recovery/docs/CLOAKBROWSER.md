@@ -30,6 +30,9 @@ export INSANE_BROWSER=cloak
 # lalu web_fetch / web_search seperti biasa; executor memilih cloakbrowser_chrome.js
 ```
 
+Kalau `CLOAKBROWSER_LICENSE_KEY` belum ada, executor tetap memakai jalur Playwright
+(tidak error, tidak menggantung). License check CloakBrowser sendiri tidak di-bypass.
+
 Kontrak I/O sama dengan template Playwright: stdin JSON
 `{url, profileDir, timeout, headless, waitSelector}`, stdout envelope
 `{html, finalUrl, status, cookies, userAgent, automation}`. Jadi cookie bridge
