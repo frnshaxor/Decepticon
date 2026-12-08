@@ -160,10 +160,14 @@ def run_playwright_fallback(
     # CloakBrowser: stealth Chromium for Turnstile / bot walls. Opt-in and
     # only when a license key exists; otherwise keep the Playwright path so a
     # missing key never breaks a fetch.
+    _browser = (os.environ.get("INSANE_BROWSER") or "").strip().lower()
     _cloak_key = bool(os.environ.get("CLOAKBROWSER_LICENSE_KEY")) or os.path.exists(
         os.path.expanduser("~/.cloakbrowser/license.key"))
-    if (os.environ.get("INSANE_BROWSER") or "").strip().lower() in ("cloak", "cloakbrowser") and _cloak_key:
+    if _browser in ("cloak", "cloakbrowser") and _cloak_key:
         choice = "cloakbrowser_chrome"
+    elif _browser in ("camoufox", "firefox"):
+        # open source anti-detect Firefox, no license key
+        choice = "camoufox_firefox"
 
     t0 = time.time()
     att = Attempt(
@@ -185,6 +189,7 @@ def run_playwright_fallback(
         "playwright_real_chrome": "playwright_real_chrome.js",
         "playwright_mobile_chrome": "playwright_mobile_chrome.js",
         "cloakbrowser_chrome": "cloakbrowser_chrome.js",
+        "camoufox_firefox": "camoufox_firefox.js",
     }
     template = template_map.get(choice)
     if template is None:
