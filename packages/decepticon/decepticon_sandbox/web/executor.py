@@ -168,6 +168,11 @@ def run_playwright_fallback(
     elif _browser in ("camoufox", "firefox"):
         # open source anti-detect Firefox, no license key
         choice = "camoufox_firefox"
+    elif _browser == "playwright":
+        pass  # explicit escape hatch: keep the Playwright template
+    else:
+        # default browser path: stealth first, never plain Playwright/Selenium
+        choice = "cloakbrowser_chrome" if _cloak_key else "camoufox_firefox"
 
     t0 = time.time()
     att = Attempt(
@@ -222,7 +227,15 @@ def run_playwright_fallback(
     if success_selectors:
         args["waitSelector"] = success_selectors[0]
 
-    rc, stdout, stderr = _run_node_template(template, args, timeout=timeout + 10)
+    templates = [template]
+    if choice == "cloakbrowser_chrome":
+        templates.append("camoufox_firefox.js")  # free tier = 1 session; fall back when busy/missing
+    rc, stdout, stderr = 1, "", "not run"
+    for tpl in templates:
+        rc, stdout, stderr = _run_node_template(tpl, args, timeout=timeout + 10)
+        if rc == 0 and stdout:
+            att.executor = tpl.removesuffix(".js")
+            break
     att.elapsed_s = round(time.time() - t0, 3)
 
     if rc != 0 or not stdout:
