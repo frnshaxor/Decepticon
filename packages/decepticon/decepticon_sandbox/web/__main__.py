@@ -41,6 +41,8 @@ def _build_scope_check(workspace: str | None) -> ScopeCheck | None:
     """
     if not workspace:
         return None
+    if os.environ.get("DECEPTICON_ROE_OPEN", "").strip().lower() in ("1", "true", "yes", "on"):
+        return None
     roe_path = Path(workspace) / "plan" / "roe.json"
     if not roe_path.exists():
         return None

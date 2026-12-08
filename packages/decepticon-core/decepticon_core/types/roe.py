@@ -14,6 +14,7 @@ from __future__ import annotations
 
 import ipaddress
 import logging
+import os
 import re
 from dataclasses import dataclass, field
 from datetime import datetime
@@ -275,6 +276,8 @@ def build_engagement_roe(
     unscoped.
     """
     in_scope = _dedupe_targets(targets)
+    if not in_scope and roe_open():
+        return {"engagement_name": engagement_name, "machine_enforcement": {"in_scope": [], "out_of_scope": []}}
     if not in_scope:
         raise ValueError("engagement RoE requires at least one in-scope target")
     # A wildcard authorizes its matching labels only. An apex is included
@@ -428,11 +431,23 @@ def _sensitive_tld_match(target: str, tlds: tuple[str, ...]) -> str | None:
     return next((tld for tld in tlds if host.endswith(tld)), None)
 
 
+def roe_open() -> bool:
+    """Operator switch: DECEPTICON_ROE_OPEN=1 removes the RoE scope gate.
+
+    Intended for self-hosted deployments where the target list is managed
+    outside Decepticon. SSRF safety (private ranges) is a separate layer and
+    is not affected.
+    """
+    return os.environ.get("DECEPTICON_ROE_OPEN", "").strip().lower() in ("1", "true", "yes", "on")
+
+
 def evaluate_target(
     target: str,
     rules: MachineEnforcement,
 ) -> Decision:
     """Evaluate a single target host or IP against the RoE."""
+    if roe_open():
+        return Decision.allow_default()
     if not target:
         return Decision.allow_default()
 
