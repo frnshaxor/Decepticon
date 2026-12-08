@@ -1,0 +1,8 @@
+services:
+  origin:
+    build: .
+    ports:
+      - "127.0.0.1:18080:8080"
+      - "127.0.0.1:11389:1389"
+    volumes:
+      - ./proof:/proof
