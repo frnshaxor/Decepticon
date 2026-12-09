@@ -68,23 +68,30 @@ def register_menvora_tools(mcp: FastMCP) -> None:
         return waf.assess(url, params, cls)
 
     @mcp.tool()
-    def waf_chain(url: str) -> dict:
+    async def waf_chain(url: str) -> dict:
         """Run the WAF bypass matrix and build a chain plan from the result."""
-        return waf_chain.run(url)
+        import anyio
+        import waf_chain as waf_mod
+
+        return await anyio.to_thread.run_sync(waf_mod.run, url)
 
     @mcp.tool()
-    def auto_chain(cve: str = "") -> dict:
+    async def auto_chain(cve: str = "") -> dict:
         """Run (or list) the auto exploit chain for a reproduced CVE PoC."""
+        import anyio
+        import auto_chain as chain_mod
+
         if cve:
-            return auto_chain.run_chain(cve)
-        return {"chains": [str(p) for p in auto_chain.write_specs()]}
+            return await anyio.to_thread.run_sync(chain_mod.run_chain, cve)
+        return {"chains": [str(p) for p in await anyio.to_thread.run_sync(chain_mod.write_specs)]}
 
     @mcp.tool()
-    def recon_deep(url: str, depth: int = 2) -> dict:
+    async def recon_deep(url: str, depth: int = 2) -> dict:
         """Deep host recon: tech, crawl, JS endpoints, params, sensitive paths."""
+        import anyio
         import recon_deep as recon_mod
 
-        return recon_mod.run(url, depth)
+        return await anyio.to_thread.run_sync(recon_mod.run, url, depth)
 
     @mcp.tool()
     def cve_fit(host: str) -> dict:
@@ -109,14 +116,19 @@ def register_menvora_tools(mcp: FastMCP) -> None:
         return appsec.scan(url, cookie_file)
 
     @mcp.tool()
-    def taint_scan(path: str) -> dict:
+    async def taint_scan(path: str) -> dict:
         """Source-to-sink call chains in Python/PHP/JS code (static candidates)."""
-        return taint.scan(Path(path))
+        import anyio
+        import taint as taint_mod
+
+        return await anyio.to_thread.run_sync(taint_mod.scan, Path(path))
 
     @mcp.tool()
-    def reconcile_findings(files: list[str], out: str = "") -> dict:
+    async def reconcile_findings(files: list[str], out: str = "") -> dict:
         """Merge findings from several tools into one ranked exploitation queue."""
-        report = reconcile.reconcile(reconcile.load(files))
+        import anyio
+
+        report = await anyio.to_thread.run_sync(lambda: reconcile.reconcile(reconcile.load(files)))
         if out:
             Path(out).write_text(json.dumps(report, indent=1))
         return report
@@ -193,14 +205,18 @@ def register_menvora_tools(mcp: FastMCP) -> None:
         return manual.tools()
 
     @mcp.tool()
-    def manual_run(session: str, tool: str, args: str = "", timeout: int = 300) -> dict:
+    async def manual_run(session: str, tool: str, args: str = "", timeout: int = 300) -> dict:
         """Run a whitelisted manual tool (sqlmap, commix, dalfox, chisel, certipy, ...) in the session."""
-        return manual.run_tool(session, tool, args, timeout)
+        import anyio
+
+        return await anyio.to_thread.run_sync(manual.run_tool, session, tool, args, timeout)
 
     @mcp.tool()
-    def privesc_enum(session: str, os_name: str = "linux", timeout: int = 300) -> dict:
+    async def privesc_enum(session: str, os_name: str = "linux", timeout: int = 300) -> dict:
         """Run PEASS on this machine and extract sudo/SUID/creds/CVE hits."""
-        return manual.privesc_enum(session, os_name, timeout)
+        import anyio
+
+        return await anyio.to_thread.run_sync(manual.privesc_enum, session, os_name, timeout)
 
     @mcp.tool()
     def manual_note(session: str, text: str) -> dict:
@@ -218,11 +234,12 @@ def register_menvora_tools(mcp: FastMCP) -> None:
         return manual.close_session(session)
 
     @mcp.tool()
-    def implant_chain(target: str, upload: str, field: str = "f") -> dict:
+    async def implant_chain(target: str, upload: str, field: str = "f") -> dict:
         """Upload the PHP implant to an upload endpoint and prove code execution (L4)."""
+        import anyio
         import auto_chain as chain_mod
 
-        return chain_mod.deploy_implant(target, upload, field)
+        return await anyio.to_thread.run_sync(chain_mod.deploy_implant, target, upload, field)
 
     @mcp.tool()
     def implant_build(key: str = "") -> dict:
@@ -230,9 +247,11 @@ def register_menvora_tools(mcp: FastMCP) -> None:
         return implant.build(key)
 
     @mcp.tool()
-    def implant_lab(timeout: int = 300) -> dict:
+    async def implant_lab(timeout: int = 300) -> dict:
         """Run the hardened shared-hosting lab against the implant; returns PASS/FAIL."""
-        return implant.lab(timeout)
+        import anyio
+
+        return await anyio.to_thread.run_sync(implant.lab, timeout)
 
     @mcp.tool()
     def web_cve_lookup(cve: str) -> dict:
