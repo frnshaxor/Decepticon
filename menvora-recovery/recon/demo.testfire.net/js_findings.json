@@ -1,0 +1,10 @@
+{
+ "js_files": [
+  "https://demo.testfire.net/swagger/swagger-ui-bundle.js",
+  "https://demo.testfire.net/swagger/swagger-ui-standalone-preset.js"
+ ],
+ "endpoints": [
+  "/dist"
+ ],
+ "secrets": []
+}

@@ -1,0 +1,175 @@
+{
+ "host": "demo.testfire.net",
+ "url": "https://demo.testfire.net",
+ "ts": "2026-12-09T01:14:45Z",
+ "home": {
+  "status": 200,
+  "len": 9227,
+  "ms": 1697
+ },
+ "tech": {
+  "server": "Apache-Coyote/1.1",
+  "php": "",
+  "cookies": [
+   "JSESSIONID"
+  ]
+ },
+ "urls": [
+  {
+   "url": "https://demo.testfire.net",
+   "status": 200,
+   "len": 9227
+  },
+  {
+   "url": "https://demo.testfire.net/style.css",
+   "status": 200,
+   "len": 1165
+  },
+  {
+   "url": "https://demo.testfire.net/search.jsp",
+   "status": 200,
+   "len": 6866
+  },
+  {
+   "url": "https://demo.testfire.net/index.jsp",
+   "status": 200,
+   "len": 9227
+  },
+  {
+   "url": "https://demo.testfire.net/login.jsp",
+   "status": 200,
+   "len": 8360
+  },
+  {
+   "url": "https://demo.testfire.net/feedback.jsp",
+   "status": 200,
+   "len": 8351
+  },
+  {
+   "url": "https://demo.testfire.net/cgi.exe",
+   "status": 404,
+   "len": 6821
+  },
+  {
+   "url": "https://demo.testfire.net/subscribe.jsp",
+   "status": 200,
+   "len": 8358
+  },
+  {
+   "url": "https://demo.testfire.net/default.jsp",
+   "status": 404,
+   "len": 6821
+  },
+  {
+   "url": "https://demo.testfire.net/survey_questions.jsp",
+   "status": 200,
+   "len": 7000
+  },
+  {
+   "url": "https://demo.testfire.net/status_check.jsp",
+   "status": 200,
+   "len": 9859
+  },
+  {
+   "url": "https://demo.testfire.net/swagger/index.html",
+   "status": 200,
+   "len": 1427
+  },
+  {
+   "url": "https://demo.testfire.net/doLogin",
+   "status": 200,
+   "len": 9227
+  },
+  {
+   "url": "https://demo.testfire.net/sendFeedback",
+   "status": 405,
+   "len": 1078
+  },
+  {
+   "url": "https://demo.testfire.net/doSubscribe",
+   "status": 405,
+   "len": 1078
+  },
+  {
+   "url": "https://demo.testfire.net/swagger/swagger-ui.css",
+   "status": 200,
+   "len": 153554
+  },
+  {
+   "url": "https://demo.testfire.net/swagger/swagger-ui-bundle.js",
+   "status": 200,
+   "len": 397698
+  },
+  {
+   "url": "https://demo.testfire.net/swagger/swagger-ui-standalone-preset.js",
+   "status": 200,
+   "len": 305462
+  }
+ ],
+ "param_count": 15,
+ "params": {
+  "query": [
+   "form"
+  ],
+  "login": [
+   "form"
+  ],
+  "uid": [
+   "form"
+  ],
+  "passw": [
+   "form"
+  ],
+  "btnSubmit": [
+   "form"
+  ],
+  "cmt": [
+   "form"
+  ],
+  "cfile": [
+   "form"
+  ],
+  "name": [
+   "form"
+  ],
+  "email_addr": [
+   "form"
+  ],
+  "subject": [
+   "form"
+  ],
+  "comments": [
+   "form"
+  ],
+  "submit": [
+   "form"
+  ],
+  "reset": [
+   "form"
+  ],
+  "subscribe": [
+   "form"
+  ],
+  "txtEmail": [
+   "form"
+  ]
+ },
+ "js": {
+  "js_files": [
+   "https://demo.testfire.net/swagger/swagger-ui-bundle.js",
+   "https://demo.testfire.net/swagger/swagger-ui-standalone-preset.js"
+  ],
+  "endpoints": [
+   "/dist"
+  ],
+  "secrets": []
+ },
+ "interesting": [
+  {
+   "path": "/admin",
+   "status": 200,
+   "len": 8360,
+   "ct": "text/html;charset=ISO-8859-1"
+  }
+ ]
+}
