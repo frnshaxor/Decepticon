@@ -91,10 +91,11 @@ def tech(resp: dict) -> dict:
     return out
 
 
-def crawl(base: str, depth: int, max_urls: int) -> dict:
+def crawl(base: str, depth: int, max_urls: int, budget_s: int = 90) -> dict:
     host = urllib.parse.urlparse(base).netloc
     seen, queue, urls, pages = set(), deque([(base, 0)]), [], {}
-    while queue and len(urls) < max_urls:
+    deadline = time.time() + budget_s
+    while queue and len(urls) < max_urls and time.time() < deadline:
         url, d = queue.popleft()
         if url in seen:
             continue
@@ -102,7 +103,7 @@ def crawl(base: str, depth: int, max_urls: int) -> dict:
         path = urllib.parse.urlparse(url).path.lower()
         if path.endswith(SKIP_EXT):
             continue
-        r = fetch(url)
+        r = fetch(url, timeout=8)
         if not r.get("status"):
             continue
         urls.append({"url": url, "status": r["status"], "len": r["len"]})
