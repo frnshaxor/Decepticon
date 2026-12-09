@@ -40,7 +40,7 @@ if (!$ok) {
     echo json_encode(['ok' => false, 'why' => $why]);
     exit;
 }
-$dir = '/tmp/implant-lab/webroot/uploads';
+$dir = __DIR__ . '/uploads';
 @mkdir($dir, 0777, true);
 $dest = $dir . '/' . bin2hex(random_bytes(6)) . '.jpg';
 file_put_contents($dest, $data);

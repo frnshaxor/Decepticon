@@ -11,6 +11,10 @@
  * Key: 32 bytes, 4 hex fragments, generated per deployment by build.py.
  */
 $__k = ['%K1%', '%K2%', '%K3%', '%K4%'];
+if (!headers_sent()) {
+    header('Cache-Control: no-store, no-cache, must-revalidate, max-age=0');
+    header('Pragma: no-cache');
+}
 
 %COMMON%
 

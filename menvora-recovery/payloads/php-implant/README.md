@@ -186,6 +186,14 @@ password plaintext, dan tanpa aset HTML yang membuat file jadi besar.
 Kalau `mail`/`putenv` juga mati, implant tetap bisa baca/tulis/cari kredensial -
 biasanya cukup untuk naik ke langkah berikutnya.
 
+## Validasi WAF nyata
+
+Diuji di `shell-lab.franshaxor.web.id` (Cloudflare + WAF + managed ruleset +
+PHP ketat): kontrol SQLi/XSS/LFI/UA diblokir 403, sedangkan probe, port scan,
+find, dan upload polyglot lolos. Body tidak diperiksa di paket Free
+(`http.request.body.raw` butuh WAF Advanced). Detail dan temuan cache CDN:
+`docs/WAF-VALIDATION.md`.
+
 ## Detection notes
 
 - Signature web shell klasik tidak cocok: tidak ada `eval`, `assert`,
