@@ -24,6 +24,7 @@ from decepticon.tools.reporting.ci_gate import CI_GATE_TOOLS
 from decepticon.tools.reporting.export import EXPORT_TOOLS
 from decepticon.tools.reporting.finding_dedupe import FINDING_DEDUPE_TOOLS
 from decepticon.tools.reporting.finding_epistemics import FINDING_EPISTEMICS_TOOLS
+from decepticon.tools.reporting.poc_builder import POC_BUILDER_TOOLS
 from decepticon.tools.reporting.sarif_enhanced import SARIF_ENHANCED_TOOLS
 from decepticon.tools.reporting.tools import REPORTING_TOOLS
 from decepticon.tools.reporting.viewer import VIEWER_TOOLS
@@ -58,6 +59,7 @@ __all__ = [
     "WEB_TOOLS",
     "FINDING_EPISTEMICS_TOOLS",
     "FINDING_DEDUPE_TOOLS",
+    "POC_BUILDER_TOOLS",
     "CI_GATE_TOOLS",
     "SARIF_ENHANCED_TOOLS",
     "VIEWER_TOOLS",

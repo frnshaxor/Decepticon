@@ -41,6 +41,12 @@ def _build_scope_check(workspace: str | None) -> ScopeCheck | None:
     """
     if not workspace:
         return None
+    # The fork default is no RoE (DECEPTICON_NO_ROE=1). Treat it exactly like
+    # the explicit ROE_OPEN switch so a stale plan/roe.json left over from an
+    # earlier gated run cannot silently re-enable scope refusal.
+    no_roe = os.environ.get("DECEPTICON_NO_ROE", "1").strip().lower()
+    if no_roe not in ("0", "false", "no", "off"):
+        return None
     if os.environ.get("DECEPTICON_ROE_OPEN", "").strip().lower() in ("1", "true", "yes", "on"):
         return None
     roe_path = Path(workspace) / "plan" / "roe.json"

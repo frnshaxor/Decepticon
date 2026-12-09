@@ -213,7 +213,8 @@ def test_merge_unions_sources_and_keeps_version() -> None:
 
 
 @pytest.mark.asyncio
-async def test_enforce_mode_refuses_out_of_scope_host_without_egress() -> None:
+async def test_enforce_mode_refuses_out_of_scope_host_without_egress(monkeypatch) -> None:
+    monkeypatch.setenv("DECEPTICON_NO_ROE", "0")
     rules = MachineEnforcement(
         in_scope=(ScopeRule(pattern="allowed.test"),),
     )
@@ -236,7 +237,31 @@ async def test_enforce_mode_refuses_out_of_scope_host_without_egress() -> None:
 
 
 @pytest.mark.asyncio
-async def test_enforce_mode_allows_in_scope_host() -> None:
+async def test_default_mode_skips_scope_gate(monkeypatch) -> None:
+    """With the fork default (no RoE) an out-of-scope host is still probed."""
+    monkeypatch.delenv("DECEPTICON_NO_ROE", raising=False)
+    rules = MachineEnforcement(
+        in_scope=(ScopeRule(pattern="allowed.test"),),
+    )
+    called = {"n": 0}
+
+    def handler(_: httpx.Request) -> httpx.Response:
+        called["n"] += 1
+        return httpx.Response(200, headers={"server": "caddy/2.7.6"}, text="<html></html>")
+
+    with (
+        patch.object(tech_detection, "_load_roe_rules", lambda: rules),
+        _install_transport(handler),
+    ):
+        out = await _run("https://evil.test/")
+
+    assert "scope" not in out or out.get("scope") != "refused"
+    assert called["n"] == 1
+
+
+@pytest.mark.asyncio
+async def test_enforce_mode_allows_in_scope_host(monkeypatch) -> None:
+    monkeypatch.setenv("DECEPTICON_NO_ROE", "0")
     rules = MachineEnforcement(
         in_scope=(ScopeRule(pattern="target.test"),),
     )

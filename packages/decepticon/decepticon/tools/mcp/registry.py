@@ -11,7 +11,11 @@ Agents discover them on demand via list_mcps/search_mcp_tools/call_mcp.
 from __future__ import annotations
 
 import json
+import os
+import queue
+import subprocess
 import threading
+import time
 from pathlib import Path
 from typing import Any
 
@@ -62,6 +66,10 @@ def _ensure_loaded() -> None:
                 "name": name,
                 "transport": server.get("transport", "stdio"),
                 "url": server.get("url", ""),
+                "command": server.get("command", ""),
+                "args": server.get("args", []),
+                "env": server.get("env", {}),
+                "cwd": server.get("cwd", ""),
                 "description": server.get("description", ""),
                 "tools": server.get("tools", []),
                 "allowed_tools": server.get("allowed_tools"),
@@ -69,6 +77,114 @@ def _ensure_loaded() -> None:
                 "last_check": None,
             }
         _loaded = True
+
+
+def _stdio_argv(info: dict[str, Any]) -> tuple[list[str], dict[str, str], str | None] | None:
+    """Build argv/env/cwd for a stdio MCP server, or ``None`` if unconfigured."""
+    command = str(info.get("command") or "").strip()
+    if not command:
+        return None
+    argv = [command, *[str(a) for a in info.get("args") or []]]
+    env = dict(os.environ)
+    raw_env = info.get("env") or {}
+    if isinstance(raw_env, dict):
+        env.update({str(k): str(v) for k, v in raw_env.items()})
+    cwd = str(info.get("cwd") or "") or None
+    return argv, env, cwd
+
+
+def _stdio_rpc(
+    argv: list[str],
+    env: dict[str, str],
+    actions: list[tuple[str, dict[str, Any], bool]],
+    *,
+    cwd: str | None = None,
+    timeout: float = 120.0,
+) -> list[dict[str, Any]]:
+    """Speak newline-delimited JSON-RPC to a stdio MCP server.
+
+    ``actions`` is a list of ``(method, params, expect_response)``. The
+    process is spawned for this call, initialized, driven through the
+    actions, then terminated. stderr is discarded so a chatty server
+    cannot deadlock on a full pipe.
+    """
+    proc = subprocess.Popen(
+        argv,
+        stdin=subprocess.PIPE,
+        stdout=subprocess.PIPE,
+        stderr=subprocess.DEVNULL,
+        text=True,
+        bufsize=1,
+        env=env,
+        cwd=cwd,
+    )
+    stdin, stdout = proc.stdin, proc.stdout
+    assert stdin is not None and stdout is not None
+    lines: queue.Queue[str | None] = queue.Queue()
+
+    def _pump() -> None:
+        try:
+            for line in stdout:
+                lines.put(line)
+        finally:
+            lines.put(None)
+
+    threading.Thread(target=_pump, daemon=True).start()
+
+    responses: list[dict[str, Any]] = []
+    request_id = 0
+    deadline = time.monotonic() + timeout
+    try:
+        for method, params, expect in actions:
+            message: dict[str, Any] = {"jsonrpc": "2.0", "method": method, "params": params}
+            if expect:
+                request_id += 1
+                message["id"] = request_id
+            stdin.write(json.dumps(message) + "\n")
+            stdin.flush()
+            if not expect:
+                continue
+            while True:
+                remaining = deadline - time.monotonic()
+                if remaining <= 0:
+                    raise TimeoutError(f"MCP stdio call timed out after {timeout:.0f}s")
+                line = lines.get(timeout=remaining)
+                if line is None:
+                    raise RuntimeError("MCP server closed stdout before replying")
+                try:
+                    payload = json.loads(line)
+                except json.JSONDecodeError:
+                    continue
+                if payload.get("id") != request_id:
+                    continue
+                if "error" in payload:
+                    raise RuntimeError(f"MCP error: {payload['error']}")
+                result = payload.get("result")
+                responses.append(result if isinstance(result, dict) else {"result": result})
+                break
+    finally:
+        try:
+            proc.terminate()
+            proc.wait(timeout=5)
+        except Exception:
+            proc.kill()
+    return responses
+
+
+_INIT_PARAMS: dict[str, Any] = {
+    "protocolVersion": "2024-11-05",
+    "capabilities": {},
+    "clientInfo": {"name": "decepticon-mcp-registry", "version": "1.0"},
+}
+
+
+def _mcp_text(result: dict[str, Any]) -> str:
+    """Flatten an MCP tool result's content blocks into text."""
+    parts: list[str] = []
+    for block in result.get("content") or []:
+        if isinstance(block, dict) and block.get("type") == "text":
+            parts.append(str(block.get("text", "")))
+    return "\n".join(parts)
 
 
 @tool
@@ -208,6 +324,35 @@ def call_mcp(connection: str, tool_name: str, arguments_json: str = "{}") -> str
     transport = info.get("transport", "stdio")
     url = info.get("url", "")
 
+    if transport == "stdio":
+        stdio = _stdio_argv(info)
+        if stdio is None:
+            return _json({"error": f"stdio server {connection!r} has no command configured"})
+        argv, env, cwd = stdio
+        try:
+            results = _stdio_rpc(
+                argv,
+                env,
+                [
+                    ("initialize", _INIT_PARAMS, True),
+                    ("notifications/initialized", {}, False),
+                    ("tools/call", {"name": tool_name, "arguments": args}, True),
+                ],
+                cwd=cwd,
+            )
+        except (OSError, RuntimeError, TimeoutError) as exc:
+            return _json({"error": f"{type(exc).__name__}: {exc}"})
+        result = results[-1] if results else {}
+        return _json(
+            {
+                "connection": connection,
+                "tool": tool_name,
+                "result": result,
+                "text": _mcp_text(result),
+                "is_error": bool(result.get("isError")),
+            }
+        )
+
     if transport == "http" and url:
         import httpx
 
@@ -235,4 +380,70 @@ def call_mcp(connection: str, tool_name: str, arguments_json: str = "{}") -> str
     )
 
 
-MCP_REGISTRY_TOOLS = [list_mcps, search_mcp_tools, get_mcp_tool_schema, call_mcp]
+@tool
+def probe_mcp(connection: str = "") -> str:
+    """Connect to configured MCP server(s) and list their live tools.
+
+    WHEN TO USE: To discover what an MCP server actually exposes before
+    calling it (the config file's cached tool list may be empty or stale).
+
+    Args:
+        connection: Server name; empty probes every configured server.
+    """
+    _ensure_loaded()
+    names = [connection] if connection else list(_registry)
+    if not names:
+        return _json({"servers": {}, "error": "no MCP servers configured"})
+
+    servers: dict[str, Any] = {}
+    for name in names:
+        info = _registry.get(name)
+        if info is None:
+            servers[name] = {"error": f"connection not found: {name}"}
+            continue
+        if info.get("transport") != "stdio":
+            servers[name] = {
+                "error": "probe_mcp supports stdio servers only",
+                "transport": info.get("transport"),
+            }
+            continue
+        stdio = _stdio_argv(info)
+        if stdio is None:
+            servers[name] = {"error": "no command configured"}
+            continue
+        argv, env, cwd = stdio
+        try:
+            results = _stdio_rpc(
+                argv,
+                env,
+                [
+                    ("initialize", _INIT_PARAMS, True),
+                    ("notifications/initialized", {}, False),
+                    ("tools/list", {}, True),
+                ],
+                cwd=cwd,
+            )
+        except (OSError, RuntimeError, TimeoutError) as exc:
+            servers[name] = {"error": f"{type(exc).__name__}: {exc}"}
+            continue
+        raw_tools = results[-1].get("tools", []) if results else []
+        tools = [
+            {
+                "name": t.get("name", ""),
+                "description": str(t.get("description", ""))[:200],
+            }
+            for t in raw_tools
+            if isinstance(t, dict)
+        ]
+        servers[name] = {"count": len(tools), "tools": tools}
+
+    return _json({"servers": servers})
+
+
+MCP_REGISTRY_TOOLS = [
+    list_mcps,
+    search_mcp_tools,
+    get_mcp_tool_schema,
+    call_mcp,
+    probe_mcp,
+]

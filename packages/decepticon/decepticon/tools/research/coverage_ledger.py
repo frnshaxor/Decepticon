@@ -71,6 +71,110 @@ def _save_coverage(data: dict) -> None:
     tmp.replace(p)
 
 
+# Baseline risk areas an endpoint-shaped surface should eventually cover.
+EXPECTED_RISK_AREAS: tuple[str, ...] = (
+    "authentication",
+    "authorization",
+    "injection",
+    "input_validation",
+    "ssrf",
+    "information_disclosure",
+    "rate_limiting",
+    "business_logic",
+)
+
+
+def _load_findings() -> list[dict]:
+    """Read legacy ``findings/vuln-*.json`` records, skipping deleted ones."""
+    findings_dir = _workspace() / "findings"
+    if not findings_dir.exists():
+        return []
+    results: list[dict] = []
+    for path in sorted(findings_dir.glob("*.json")):
+        try:
+            record = json.loads(path.read_text("utf-8"))
+        except (OSError, json.JSONDecodeError):
+            continue
+        if isinstance(record, dict) and not record.get("deleted"):
+            record.setdefault("id", path.stem)
+            results.append(record)
+    return results
+
+
+def finding_quality_gaps(
+    findings: list[dict],
+    coverage_entries: list[dict],
+    expected_risk_areas: tuple[str, ...] = EXPECTED_RISK_AREAS,
+) -> dict[str, Any]:
+    """Compute evidence/quality gaps and untested risk areas.
+
+    Read-only projection: it never changes a finding or coverage entry and
+    is not a gate.
+    """
+    missing_evidence: list[dict] = []
+    missing_reproduction: list[dict] = []
+    missing_impact: list[dict] = []
+    missing_severity_reason: list[dict] = []
+    maybe_findings: list[dict] = []
+
+    for finding in findings:
+        info = {
+            "id": finding.get("id"),
+            "title": finding.get("title", ""),
+            "severity": finding.get("severity", ""),
+            "status": finding.get("status", ""),
+        }
+        has_evidence = bool(
+            finding.get("evidence")
+            or finding.get("evidence_paths")
+            or finding.get("request")
+            or finding.get("poc")
+            or finding.get("curl")
+        )
+        if not has_evidence:
+            missing_evidence.append(info)
+        if not (
+            finding.get("reproduction_steps")
+            or finding.get("steps_to_reproduce")
+            or finding.get("repro")
+        ):
+            missing_reproduction.append(info)
+        if not finding.get("impact"):
+            missing_impact.append(info)
+        if not (finding.get("severity_reason") or finding.get("severity_rationale")):
+            missing_severity_reason.append(info)
+        if str(finding.get("status", "")).lower() in {"maybe", "hypothesis", "tentative"}:
+            maybe_findings.append(info)
+
+    covered: dict[str, set[str]] = {}
+    for entry in coverage_entries:
+        surface = str(entry.get("surface", ""))
+        area = str(entry.get("risk_area", "")).lower()
+        if surface and area:
+            covered.setdefault(surface, set()).add(area)
+
+    per_surface_missing = {
+        surface: [area for area in expected_risk_areas if area not in areas]
+        for surface, areas in covered.items()
+    }
+    per_surface_missing = {s: m for s, m in per_surface_missing.items() if m}
+    all_recorded = set().union(*covered.values()) if covered else set()
+
+    return {
+        "findings_total": len(findings),
+        "findings_missing_evidence": missing_evidence,
+        "findings_missing_reproduction": missing_reproduction,
+        "findings_missing_impact": missing_impact,
+        "findings_missing_severity_reason": missing_severity_reason,
+        "maybe_findings": maybe_findings,
+        "surfaces_covered": len(covered),
+        "risk_areas_never_recorded": [
+            area for area in expected_risk_areas if area not in all_recorded
+        ],
+        "untested_risk_areas_by_surface": per_surface_missing,
+    }
+
+
 @tool
 def record_coverage(
     surface: str, risk_area: str, outcome: str, evidence: str = "", agent_name: str = ""
@@ -252,4 +356,26 @@ def coverage_gaps(skills_json: str = "[]") -> str:
     )
 
 
-COVERAGE_TOOLS = [record_coverage, update_coverage, list_coverage, coverage_gaps]
+@tool
+def coverage_finding_gaps() -> str:
+    """Report finding-quality gaps and risk areas never covered.
+
+    WHEN TO USE: Before closing an engagement or writing the final
+    report. Answers "which findings lack evidence, reproduction steps,
+    impact or a severity rationale?" and "which risk areas were never
+    recorded for a tested surface?". Read-only: it never mutates
+    findings or the coverage ledger.
+    """
+    data = _load_coverage()
+    findings = _load_findings()
+    report = finding_quality_gaps(findings, data.get("entries", []))
+    return _json(report)
+
+
+COVERAGE_TOOLS = [
+    record_coverage,
+    update_coverage,
+    list_coverage,
+    coverage_gaps,
+    coverage_finding_gaps,
+]

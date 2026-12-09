@@ -70,8 +70,12 @@ from decepticon.llm import LLMFactory
 from decepticon.middleware.step_budget import StepBudgetMiddleware, effective_recursion_limit
 from decepticon.tools.bash import BASH_TOOLS
 from decepticon.tools.bash.bash import set_sandbox
+from decepticon.tools.mcp.registry import MCP_REGISTRY_TOOLS
 from decepticon.tools.references.tools import REFERENCES_TOOLS
+from decepticon.tools.reporting.finding_dedupe import FINDING_DEDUPE_TOOLS
+from decepticon.tools.reporting.poc_builder import POC_BUILDER_TOOLS
 from decepticon.tools.reporting.tools import REPORTING_TOOLS
+from decepticon.tools.research.endpoints import ENDPOINT_TOOLS
 from decepticon.tools.web.search import web_fetch, web_search
 from decepticon_core.plugin_loader import SubAgentSpec, is_bundle_enabled, load_plugin_callbacks
 
@@ -86,7 +90,17 @@ _STANDARD_TOOLS: dict[str, Any] = {
     t.name: t
     # Open-web acquisition (ADR-0010): advisory / CVE / write-up research for
     # the high-value discovery lane.
-    for t in [web_search, web_fetch, *REPORTING_TOOLS, *REFERENCES_TOOLS, *BASH_TOOLS]
+    for t in [
+        web_search,
+        web_fetch,
+        *REPORTING_TOOLS,
+        *FINDING_DEDUPE_TOOLS,
+        *POC_BUILDER_TOOLS,
+        *ENDPOINT_TOOLS,
+        *MCP_REGISTRY_TOOLS,
+        *REFERENCES_TOOLS,
+        *BASH_TOOLS,
+    ]
 }
 
 

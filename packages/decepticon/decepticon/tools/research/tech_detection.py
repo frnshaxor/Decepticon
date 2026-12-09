@@ -35,6 +35,7 @@ from urllib.parse import urlsplit
 import httpx
 from langchain_core.tools import tool
 
+from decepticon.roe_mode import scope_gate_enabled
 from decepticon_core.types.kg import TechnologyCategory, technology_key
 from decepticon_core.types.roe import (
     MachineEnforcement,
@@ -308,9 +309,9 @@ async def detect_tech_stack(url: str) -> str:
     front-end (Gradio, Streamlit, Open WebUI, ComfyUI) on a target.
 
     Performs ONE GET (following redirects) and runs two signature engines:
-    a header/banner engine and an HTML-body engine. Egress is gated on the
-    engagement RoE — an out-of-scope or forbidden host is refused before any
-    request is sent when the RoE is in ``enforce`` mode.
+    a header/banner engine and an HTML-body engine. RoE gating is off in the
+    fork default (``DECEPTICON_NO_ROE=1``); with ``DECEPTICON_NO_ROE=0`` an
+    out-of-scope or forbidden host is refused before any request is sent.
 
     Args:
         url: Absolute target URL (e.g. ``https://target.example/``).
@@ -323,19 +324,20 @@ async def detect_tech_stack(url: str) -> str:
     if not host:
         return _json({"error": f"invalid url: {url!r}", "url": url})
 
-    rules = _load_roe_rules()
-    decision = evaluate_target(host, rules)
-    if not decision.allow:
-        log.warning("tech_detection: RoE refused %s (%s)", host, decision.reason_code)
-        return _json(
-            {
-                "url": url,
-                "scope": "refused",
-                "reason_code": decision.reason_code,
-                "reason_detail": decision.reason_detail,
-                "error": f"RoE refused egress to {host!r}: {decision.reason_detail}",
-            }
-        )
+    if scope_gate_enabled():
+        rules = _load_roe_rules()
+        decision = evaluate_target(host, rules)
+        if not decision.allow:
+            log.warning("tech_detection: RoE refused %s (%s)", host, decision.reason_code)
+            return _json(
+                {
+                    "url": url,
+                    "scope": "refused",
+                    "reason_code": decision.reason_code,
+                    "reason_detail": decision.reason_detail,
+                    "error": f"RoE refused egress to {host!r}: {decision.reason_detail}",
+                }
+            )
 
     try:
         async with httpx.AsyncClient(

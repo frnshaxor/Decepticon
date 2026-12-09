@@ -29,12 +29,14 @@ from decepticon.tools.reporting.export import (
     import_engagement_zip,
 )
 from decepticon.tools.reporting.hackerone import HackerOneReport, render_hackerone_markdown
+from decepticon.tools.reporting.poc_builder import POC_BUILDER_TOOLS
 from decepticon.tools.reporting.sarif import render_sarif
 from decepticon.tools.reporting.timeline import extract_timeline
 
 __all__ = [
     "CVSS_TOOLS",
     "EXPORT_TOOLS",
+    "POC_BUILDER_TOOLS",
     "HackerOneReport",
     "cvss_score_tool",
     "export_engagement_markdown",

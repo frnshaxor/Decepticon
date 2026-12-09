@@ -1,10 +1,11 @@
-"""Local engagement viewer — lightweight HTTP server for run inspection.
+"""Local engagement viewer — live dashboard + JSON API.
 
-Serves engagement data (findings, coverage, agent graph, notes) as a JSON
-API. Designed to be consumed by a future SPA dashboard or by curl/browser.
+Serves engagement data (findings, coverage, agent graph, notes) as JSON,
+a single-page dashboard at ``/`` and a Server-Sent-Events stream at
+``/api/events`` that tails ``events.jsonl``. Threaded stdlib server, no
+external dependencies.
 
 Usage: from the CLI, `decepticon view [run-name]` starts the server.
-No external dependencies beyond stdlib.
 """
 
 from __future__ import annotations
@@ -14,7 +15,7 @@ import os
 import secrets
 import threading
 import time
-from http.server import BaseHTTPRequestHandler, HTTPServer
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from typing import Any
 from urllib.parse import parse_qs, urlparse
@@ -28,6 +29,151 @@ def _json(data: Any) -> str:
 
 def _workspace() -> Path:
     return Path(os.environ.get("DECEPTICON_WORKSPACE_PATH", "/workspace"))
+
+
+def _sse_event(event: str, data: str) -> str:
+    """Render one SSE frame; multi-line data is split into data fields."""
+    payload = data.replace("\r\n", "\n").replace("\r", "\n")
+    lines = "".join(f"data: {line}\n" for line in payload.split("\n"))
+    return f"event: {event}\n{lines}\n"
+
+
+def _read_new_events(path: Path, offset: int) -> tuple[list[str], int]:
+    """Read complete new lines from ``path`` starting at byte ``offset``.
+
+    Returns the decoded non-empty lines and the new offset. A partial
+    trailing line is left unconsumed so the next poll can complete it.
+    """
+    if not path.exists():
+        return [], offset
+    with path.open("rb") as fh:
+        fh.seek(offset)
+        chunk = fh.read()
+        consumed = chunk.rfind(b"\n") + 1
+        if consumed <= 0:
+            return [], offset
+        offset += consumed
+    lines = [raw.decode("utf-8", "replace") for raw in chunk[:consumed].splitlines() if raw.strip()]
+    return lines, offset
+
+
+_DASHBOARD_HTML = """<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Decepticon Engagement Viewer</title>
+<style>
+  :root { --bg:#0b0f14; --panel:#121821; --line:#1f2a37; --fg:#d7e0ea;
+          --muted:#7d8b9c; --accent:#45e0b5; --hot:#ff5c7a; --warn:#ffb86b; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--fg);
+         font:14px/1.45 ui-monospace, SFMono-Regular, Menlo, monospace; }
+  header { display:flex; align-items:center; gap:12px; padding:14px 20px;
+           border-bottom:1px solid var(--line); background:var(--panel); }
+  header h1 { font-size:15px; margin:0; letter-spacing:.5px; }
+  .dot { width:8px; height:8px; border-radius:50%; background:var(--accent);
+         box-shadow:0 0 8px var(--accent); }
+  .muted { color:var(--muted); }
+  main { padding:20px; max-width:1400px; margin:0 auto; }
+  .cards { display:grid; grid-template-columns:repeat(auto-fit,minmax(180px,1fr));
+           gap:12px; margin-bottom:20px; }
+  .card { background:var(--panel); border:1px solid var(--line); border-radius:10px;
+          padding:14px 16px; }
+  .card .label { color:var(--muted); font-size:11px; text-transform:uppercase;
+                 letter-spacing:.8px; }
+  .card .value { font-size:26px; margin-top:6px; color:var(--accent); }
+  .grid { display:grid; grid-template-columns:1fr 1fr; gap:16px; }
+  section { background:var(--panel); border:1px solid var(--line); border-radius:10px;
+            padding:14px 16px; min-width:0; }
+  section h2 { font-size:12px; text-transform:uppercase; letter-spacing:.8px;
+               color:var(--muted); margin:0 0 10px; }
+  table { width:100%; border-collapse:collapse; }
+  th, td { text-align:left; padding:5px 6px; border-bottom:1px solid var(--line);
+           font-size:12px; vertical-align:top; }
+  th { color:var(--muted); font-weight:500; }
+  .sev-critical { color:var(--hot); } .sev-high { color:#ff8a5c; }
+  .sev-medium { color:var(--warn); } .sev-low { color:var(--accent); }
+  #events { height:320px; overflow:auto; font-size:12px; }
+  #events div { padding:2px 0; border-bottom:1px dotted var(--line);
+                white-space:pre-wrap; word-break:break-all; }
+  @media (max-width:900px) { .grid { grid-template-columns:1fr; } }
+</style>
+</head>
+<body>
+<header><span class="dot"></span><h1>DECEPTICON · ENGAGEMENT VIEWER</h1>
+  <span class="muted" id="ws"></span></header>
+<main>
+  <div class="cards">
+    <div class="card"><div class="label">Findings</div><div class="value" id="c-findings">0</div></div>
+    <div class="card"><div class="label">Critical</div><div class="value" id="c-critical">0</div></div>
+    <div class="card"><div class="label">Coverage entries</div><div class="value" id="c-coverage">0</div></div>
+    <div class="card"><div class="label">Agents</div><div class="value" id="c-agents">0</div></div>
+  </div>
+  <div class="grid">
+    <section><h2>Findings</h2><table>
+      <thead><tr><th>ID</th><th>Severity</th><th>Title</th></tr></thead>
+      <tbody id="findings"></tbody></table></section>
+    <section><h2>Coverage</h2><table>
+      <thead><tr><th>Surface</th><th>Risk area</th><th>Outcome</th></tr></thead>
+      <tbody id="coverage"></tbody></table></section>
+  </div>
+  <section style="margin-top:16px"><h2>Live events</h2><div id="events"></div></section>
+</main>
+<script>
+const token = new URLSearchParams(location.search).get("token") || "";
+const q = token ? `?token=${encodeURIComponent(token)}` : "";
+const esc = (v) => String(v ?? "").replace(/[&<>"']/g,
+  (c) => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+async function get(path) {
+  const r = await fetch(path + q); if (!r.ok) throw new Error(path + " " + r.status);
+  return r.json();
+}
+async function refresh() {
+  try {
+    const status = await get("/api/status");
+    document.getElementById("ws").textContent = status.workspace || "";
+    const findings = await get("/api/findings");
+    document.getElementById("c-findings").textContent = findings.total || 0;
+    document.getElementById("c-critical").textContent =
+      (findings.severity_counts || {}).critical || 0;
+    document.getElementById("findings").innerHTML = (findings.findings || [])
+      .slice(0, 100).map((f) => `<tr><td>${esc(f.id || "")}</td>
+        <td class="sev-${esc(String(f.severity || "unknown").toLowerCase())}">${esc(f.severity || "")}</td>
+        <td>${esc(f.title || "")}</td></tr>`).join("");
+    const coverage = await get("/api/coverage");
+    const entries = coverage.entries || [];
+    document.getElementById("c-coverage").textContent = entries.length;
+    document.getElementById("coverage").innerHTML = entries.slice(-100).reverse()
+      .map((e) => `<tr><td>${esc(e.surface || "")}</td><td>${esc(e.risk_area || "")}</td>
+        <td>${esc(e.outcome || "")}</td></tr>`).join("");
+    const agents = await get("/api/agents");
+    const graph = agents.agents || agents;
+    document.getElementById("c-agents").textContent =
+      Array.isArray(graph) ? graph.length : Object.keys(graph).length;
+  } catch (e) { /* server may still be starting */ }
+}
+function appendEvent(text) {
+  const box = document.getElementById("events");
+  const row = document.createElement("div");
+  row.textContent = text;
+  box.prepend(row);
+  while (box.childElementCount > 500) box.lastElementChild.remove();
+}
+function connectEvents() {
+  const es = new EventSource("/api/events" + q);
+  es.addEventListener("engagement", (e) => {
+    try { const d = JSON.parse(e.data);
+      appendEvent(`[${d.type || "event"}] ${d.agent ? d.agent + ": " : ""}${JSON.stringify(d.payload ?? d)}`);
+    } catch { appendEvent(e.data); }
+  });
+  es.onerror = () => { es.close(); setTimeout(connectEvents, 3000); };
+}
+refresh(); setInterval(refresh, 5000); connectEvents();
+</script>
+</body>
+</html>
+"""
 
 
 class ViewerHandler(BaseHTTPRequestHandler):
@@ -47,6 +193,13 @@ class ViewerHandler(BaseHTTPRequestHandler):
             if token != self.auth_token:
                 self._respond(401, {"error": "unauthorized"})
                 return
+
+        if path in ("/", "/dashboard"):
+            self._respond_html(_DASHBOARD_HTML)
+            return
+        if path == "/api/events":
+            self._stream_events()
+            return
 
         routes: dict[str, Any] = {
             "/api/status": self._status,
@@ -97,6 +250,39 @@ class ViewerHandler(BaseHTTPRequestHandler):
         self.send_header("Access-Control-Allow-Origin", "*")
         self.end_headers()
         self.wfile.write(body)
+
+    def _respond_html(self, html: str) -> None:
+        body = html.encode("utf-8")
+        self.send_response(200)
+        self.send_header("Content-Type", "text/html; charset=utf-8")
+        self.send_header("Content-Length", str(len(body)))
+        self.end_headers()
+        self.wfile.write(body)
+
+    def _stream_events(self) -> None:
+        """Tail ``events.jsonl`` as Server-Sent Events until the client leaves."""
+        path = self.workspace / "events.jsonl"
+        self.send_response(200)
+        self.send_header("Content-Type", "text/event-stream")
+        self.send_header("Cache-Control", "no-cache")
+        self.send_header("X-Accel-Buffering", "no")
+        self.end_headers()
+
+        offset = 0
+        try:
+            self.wfile.write(b"retry: 3000\n\n")
+            self.wfile.flush()
+            while True:
+                lines, offset = _read_new_events(path, offset)
+                for line in lines:
+                    self.wfile.write(_sse_event("engagement", line).encode("utf-8"))
+                self.wfile.write(b": heartbeat\n\n")
+                self.wfile.flush()
+                time.sleep(1.0)
+        except (BrokenPipeError, ConnectionResetError, OSError):
+            return
+        finally:
+            self.close_connection = True
 
     def _status(self) -> dict:
         return {
@@ -180,13 +366,18 @@ def start_viewer(
     host: str = "127.0.0.1",
     port: int = 0,
     open_browser: bool = True,
+    auth_token: str = "",
 ) -> dict[str, Any]:
-    """Start the local viewer HTTP server."""
+    """Start the local viewer HTTP server.
+
+    ``auth_token`` lets a long-running deployment keep a stable dashboard
+    URL across restarts; empty means a fresh random token.
+    """
     ws = Path(workspace) if workspace else _workspace()
-    token = secrets.token_urlsafe(32)
+    token = auth_token or secrets.token_urlsafe(32)
 
     handler_class = type("Handler", (ViewerHandler,), {"workspace": ws, "auth_token": token})
-    server = HTTPServer((host, port), handler_class)
+    server = ThreadingHTTPServer((host, port), handler_class)
     actual_port = server.server_address[1]
 
     url = f"http://{host}:{actual_port}/?token={token}"

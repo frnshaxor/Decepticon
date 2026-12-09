@@ -29,6 +29,7 @@ from typing import Any
 import httpx
 from langchain_core.tools import tool
 
+from decepticon.roe_mode import scope_gate_enabled
 from decepticon_core.types.roe import (
     MachineEnforcement,
     evaluate_target,
@@ -354,8 +355,9 @@ async def check_subdomain_takeover(subdomain: str) -> str:
 
     Performs DNS CNAME resolution, matches against known vulnerable services,
     then makes a single HTTP probe to confirm the provider error fingerprint.
-    Egress is gated on the engagement RoE — an out-of-scope or forbidden host
-    is refused before any request when the RoE is in ``enforce`` mode.
+    RoE gating is off in the fork default (``DECEPTICON_NO_ROE=1``); with
+    ``DECEPTICON_NO_ROE=0`` an out-of-scope or forbidden host is refused before
+    any request is sent.
 
     Args:
         subdomain: Fully qualified subdomain to check (e.g. ``staging.example.com``).
@@ -368,20 +370,21 @@ async def check_subdomain_takeover(subdomain: str) -> str:
     if not subdomain:
         return _json({"error": "empty subdomain", "subdomain": subdomain})
 
-    # ── RoE gating ──────────────────────────────────────────────────────
-    rules = _load_roe_rules()
-    decision = evaluate_target(subdomain, rules)
-    if not decision.allow:
-        log.warning("subdomain_takeover: RoE refused %s (%s)", subdomain, decision.reason_code)
-        return _json(
-            {
-                "subdomain": subdomain,
-                "scope": "refused",
-                "reason_code": decision.reason_code,
-                "reason_detail": decision.reason_detail,
-                "error": f"RoE refused egress to {subdomain!r}: {decision.reason_detail}",
-            }
-        )
+    # ── RoE gating (off by default; DECEPTICON_NO_ROE=0 restores it) ────
+    if scope_gate_enabled():
+        rules = _load_roe_rules()
+        decision = evaluate_target(subdomain, rules)
+        if not decision.allow:
+            log.warning("subdomain_takeover: RoE refused %s (%s)", subdomain, decision.reason_code)
+            return _json(
+                {
+                    "subdomain": subdomain,
+                    "scope": "refused",
+                    "reason_code": decision.reason_code,
+                    "reason_detail": decision.reason_detail,
+                    "error": f"RoE refused egress to {subdomain!r}: {decision.reason_detail}",
+                }
+            )
 
     # ── DNS CNAME resolution ────────────────────────────────────────────
     cnames = _resolve_cname(subdomain)

@@ -37,9 +37,11 @@ from decepticon.tools.research.chain import critical_path_score, plan_chains, pr
 from decepticon.tools.research.coverage_ledger import COVERAGE_TOOLS
 from decepticon.tools.research.dedupe import kg_dedupe_findings
 from decepticon.tools.research.diff_scope import DIFF_SCOPE_TOOLS
+from decepticon.tools.research.endpoints import ENDPOINT_TOOLS
 from decepticon.tools.research.exploit_intel import EXPLOIT_INTEL_TOOLS
 from decepticon.tools.research.health import backend_health
 from decepticon.tools.research.osint import OSINT_TOOLS
+from decepticon.tools.research.passive_intel import PASSIVE_INTEL_TOOLS
 from decepticon.tools.research.patch import PATCH_TOOLS
 from decepticon.tools.research.sarif import ingest_sarif_file
 from decepticon.tools.research.scanner_tools import SCANNER_TOOLS
@@ -2648,6 +2650,8 @@ RESEARCH_TOOLS = [
     *SCANNER_TOOLS,
     *PATCH_TOOLS,
     *OSINT_TOOLS,
+    *PASSIVE_INTEL_TOOLS,
+    *ENDPOINT_TOOLS,
     *SUBDOMAIN_TAKEOVER_TOOLS,
     *AI_SURFACE_TOOLS,
     *SECRET_VALIDATION_TOOLS,

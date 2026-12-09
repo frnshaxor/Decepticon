@@ -21,3 +21,13 @@ _OFF = {"0", "false", "no", "off"}
 def roe_disabled() -> bool:
     """True when the deployment runs without RoE gates (default)."""
     return os.environ.get("DECEPTICON_NO_ROE", "1").strip().lower() not in _OFF
+
+
+def scope_gate_enabled() -> bool:
+    """True when tool-level RoE scope checks should run.
+
+    Inverse of :func:`roe_disabled`, so the fork's no-RoE default leaves
+    target-facing tools unguarded while ``DECEPTICON_NO_ROE=0`` restores
+    the gated behavior.
+    """
+    return not roe_disabled()

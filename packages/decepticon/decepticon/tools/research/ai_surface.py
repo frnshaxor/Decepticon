@@ -27,6 +27,7 @@ from urllib.parse import urlsplit
 import httpx
 from langchain_core.tools import tool
 
+from decepticon.roe_mode import scope_gate_enabled
 from decepticon_core.types.roe import (
     MachineEnforcement,
     evaluate_target,
@@ -151,7 +152,13 @@ def _load_roe_rules() -> MachineEnforcement:
 
 
 def _check_roe(host: str) -> dict[str, Any] | None:
-    """Return an error dict if the host is refused, else None."""
+    """Return an error dict if the host is refused, else None.
+
+    The gate is off by default (``DECEPTICON_NO_ROE=1``); setting
+    ``DECEPTICON_NO_ROE=0`` restores RoE evaluation.
+    """
+    if not scope_gate_enabled():
+        return None
     rules = _load_roe_rules()
     decision = evaluate_target(host, rules)
     if not decision.allow:

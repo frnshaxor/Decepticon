@@ -22,7 +22,18 @@ def test_scope_check_none_without_workspace() -> None:
     assert cli._build_scope_check(None) is None
 
 
-def test_scope_check_enforces_in_scope(tmp_path: Path) -> None:
+def test_scope_check_default_no_roe_ignores_stale_roe_file(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The fork default must not re-enable scope refusal from a stale roe.json."""
+    monkeypatch.delenv("DECEPTICON_NO_ROE", raising=False)
+    monkeypatch.delenv("DECEPTICON_ROE_OPEN", raising=False)
+    ws = _write_roe(tmp_path, {"mode": "enforce", "in_scope": ["*.target.test"]})
+    assert cli._build_scope_check(str(ws)) is None
+
+
+def test_scope_check_enforces_in_scope(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("DECEPTICON_NO_ROE", "0")
     ws = _write_roe(
         tmp_path,
         {"mode": "enforce", "in_scope": ["*.target.test"]},
@@ -33,7 +44,10 @@ def test_scope_check_enforces_in_scope(tmp_path: Path) -> None:
     assert check("https://example.com/x") is False  # not in scope → refused
 
 
-def test_scope_check_accepts_signed_root_url(tmp_path: Path) -> None:
+def test_scope_check_accepts_signed_root_url(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setenv("DECEPTICON_NO_ROE", "0")
     ws = _write_roe(
         tmp_path,
         {"mode": "enforce", "in_scope": [{"target": "https://decepticon.red/", "type": "auto"}]},

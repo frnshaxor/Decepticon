@@ -53,7 +53,11 @@ from decepticon.middleware.step_budget import StepBudgetMiddleware, effective_re
 from decepticon.tools.bash import BASH_TOOLS
 from decepticon.tools.bash.bash import set_sandbox
 from decepticon.tools.browser.agent_tools import agent_browser_tools
+from decepticon.tools.mcp.registry import MCP_REGISTRY_TOOLS
 from decepticon.tools.references.tools import killchain_lookup, oneliner_search
+from decepticon.tools.research.endpoints import ENDPOINT_TOOLS
+from decepticon.tools.research.passive_intel import PASSIVE_INTEL_TOOLS
+from decepticon.tools.web.probes import WEB_PROBE_TOOLS
 from decepticon.tools.web.search import web_fetch, web_search
 from decepticon_core.plugin_loader import SubAgentSpec, is_bundle_enabled, load_plugin_callbacks
 
@@ -72,6 +76,12 @@ _STANDARD_TOOLS: dict[str, Any] = {
         # Open-web acquisition (ADR-0010): keyword search + RoE-gated fetch
         web_search,
         web_fetch,
+        # Keyless passive intel, endpoint catalog, misconfiguration probes
+        *PASSIVE_INTEL_TOOLS,
+        *ENDPOINT_TOOLS,
+        *WEB_PROBE_TOOLS,
+        # External MCP servers (discover/probe/call on demand)
+        *MCP_REGISTRY_TOOLS,
         # Execution
         *BASH_TOOLS,
         # Engagement browser (provider-selected, docs/design/browser-providers.md)

@@ -16,6 +16,8 @@ from typing import Any
 
 from langchain_core.tools import tool
 
+from decepticon_core.utils.redaction import redact_text
+
 
 def _json(data: Any) -> str:
     return json.dumps(data, indent=2, default=str, ensure_ascii=False)
@@ -122,7 +124,7 @@ def export_engagement_zip(output_path: str = "") -> str:
 
 
 @tool
-def export_engagement_markdown(output_path: str = "") -> str:
+def export_engagement_markdown(output_path: str = "", redact_secrets: bool = True) -> str:
     """Export the engagement as a Markdown narrative report.
 
     WHEN TO USE: When the operator needs a human-readable report of the
@@ -137,6 +139,9 @@ def export_engagement_markdown(output_path: str = "") -> str:
 
     Args:
         output_path: Where to write the .md file. Defaults to workspace/export/<slug>-report.md
+        redact_secrets: Scrub credentials (bearer tokens, JWTs, cloud keys,
+            private keys, password fields) from the rendered report. Raw
+            evidence files are never touched.
     """
     workspace = os.environ.get("DECEPTICON_WORKSPACE_PATH", "/workspace")
     ws = Path(workspace)
@@ -213,6 +218,8 @@ def export_engagement_markdown(output_path: str = "") -> str:
         pass
 
     report = "\n".join(sections)
+    if redact_secrets:
+        report = redact_text(report) or report
     Path(output_path).parent.mkdir(parents=True, exist_ok=True)
     Path(output_path).write_text(report, encoding="utf-8")
 

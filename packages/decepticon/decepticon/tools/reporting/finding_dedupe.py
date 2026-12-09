@@ -6,8 +6,10 @@ Compares new findings against existing reports using both deterministic
 
 from __future__ import annotations
 
+import difflib
 import json
 import os
+import re
 from pathlib import Path
 from typing import Any
 
@@ -16,6 +18,63 @@ from langchain_core.tools import tool
 
 def _json(data: Any) -> str:
     return json.dumps(data, indent=2, default=str, ensure_ascii=False)
+
+
+def _tokens(text: str) -> set[str]:
+    return set(re.findall(r"\w+", (text or "").lower()))
+
+
+def token_similarity(left: str, right: str) -> float:
+    """Jaccard similarity over lowercase word tokens."""
+    a, b = _tokens(left), _tokens(right)
+    if not a or not b:
+        return 0.0
+    return len(a & b) / len(a | b)
+
+
+def character_similarity(left: str, right: str) -> float:
+    """SequenceMatcher ratio over lowercased strings."""
+    return difflib.SequenceMatcher(None, (left or "").lower(), (right or "").lower()).ratio()
+
+
+def weighted_similarity(
+    title_a: str,
+    title_b: str,
+    *,
+    category_a: str = "",
+    category_b: str = "",
+    endpoint_a: str = "",
+    endpoint_b: str = "",
+) -> dict[str, Any]:
+    """Multi-factor finding similarity: title 50%, category 30%, endpoint 20%."""
+    char = character_similarity(title_a, title_b)
+    token = token_similarity(title_a, title_b)
+    title_score = 0.5 * char + 0.5 * token
+    category_score = (
+        1.0
+        if category_a and category_b and category_a.strip().lower() == category_b.strip().lower()
+        else 0.0
+    )
+    endpoint_score = (
+        1.0 if endpoint_a and endpoint_b and endpoint_a.strip() == endpoint_b.strip() else 0.0
+    )
+    overall = 0.5 * title_score + 0.3 * category_score + 0.2 * endpoint_score
+
+    factors: list[str] = []
+    if title_score > 0.4:
+        factors.append(f"title similarity {int(title_score * 100)}%")
+    if category_score:
+        factors.append("identical category")
+    if endpoint_score:
+        factors.append("same endpoint")
+    return {
+        "score": round(overall, 4),
+        "percentage": round(overall * 100, 1),
+        "title_score": round(title_score, 4),
+        "category_match": bool(category_score),
+        "endpoint_match": bool(endpoint_score),
+        "factors": factors,
+    }
 
 
 def _workspace() -> Path:
@@ -48,6 +107,7 @@ def check_duplicate(
     cve_ids: str = "",
     finding_class: str = "dynamic",
     target_surface: str = "",
+    category: str = "",
 ) -> str:
     """Check if a finding is likely a duplicate of an existing one.
 
@@ -61,6 +121,8 @@ def check_duplicate(
         cve_ids: Comma-separated CVE IDs
         finding_class: dynamic or dependency_cve
         target_surface: The endpoint/surface being tested
+        category: Vulnerability category (e.g. sqli, xss, idor) used by the
+            weighted similarity score.
     """
     existing = _load_findings()
     if not existing:
@@ -96,6 +158,26 @@ def check_duplicate(
                     "is_duplicate": True,
                     "duplicate_of": f["id"],
                     "match_type": "exact_title",
+                    "recommendation": f"Use update_finding('{f['id']}', ...) instead of filing a new finding",
+                }
+            )
+
+        # Weighted multi-factor similarity: title 50%, category 30%, endpoint 20%.
+        weighted = weighted_similarity(
+            title,
+            f.get("title", ""),
+            category_a=category,
+            category_b=f.get("category", ""),
+            endpoint_a=target_surface,
+            endpoint_b=f.get("endpoint_id") or f.get("target_surface", ""),
+        )
+        if weighted["score"] >= 0.85:
+            return _json(
+                {
+                    "is_duplicate": True,
+                    "duplicate_of": f["id"],
+                    "match_type": "weighted_similarity",
+                    "similarity": weighted,
                     "recommendation": f"Use update_finding('{f['id']}', ...) instead of filing a new finding",
                 }
             )
@@ -176,4 +258,48 @@ def dedupe_all_findings() -> str:
     )
 
 
-FINDING_DEDUPE_TOOLS = [check_duplicate, dedupe_all_findings]
+@tool
+def find_similar_findings(
+    title: str,
+    category: str = "",
+    endpoint_id: str = "",
+    threshold: float = 0.5,
+) -> str:
+    """Rank existing findings by multi-factor similarity to a candidate.
+
+    WHEN TO USE: Before filing a finding, to review near-duplicates that
+    are too weak to auto-reject but worth merging. Scores combine title
+    (character + token), category and endpoint matches.
+
+    Args:
+        title: Candidate finding title.
+        category: Candidate vulnerability category.
+        endpoint_id: Candidate endpoint/surface identifier.
+        threshold: Minimum score (0-1) to include, default 0.5.
+    """
+    existing = _load_findings()
+    scored = []
+    for f in existing:
+        weighted = weighted_similarity(
+            title,
+            f.get("title", ""),
+            category_a=category,
+            category_b=f.get("category", ""),
+            endpoint_a=endpoint_id,
+            endpoint_b=f.get("endpoint_id") or f.get("target_surface", ""),
+        )
+        if weighted["score"] >= threshold:
+            scored.append(
+                {
+                    "finding_id": f["id"],
+                    "title": f.get("title", ""),
+                    "category": f.get("category", ""),
+                    "severity": f.get("severity", ""),
+                    **weighted,
+                }
+            )
+    scored.sort(key=lambda item: item["score"], reverse=True)
+    return _json({"candidate": title, "threshold": threshold, "matches": scored})
+
+
+FINDING_DEDUPE_TOOLS = [check_duplicate, dedupe_all_findings, find_similar_findings]
