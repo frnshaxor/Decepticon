@@ -34,6 +34,7 @@ def register_menvora_tools(mcp: FastMCP) -> None:
     try:
         import appsec
         import auto_chain
+        import implant
         import manual
         import oob
         import recon_deep
@@ -211,6 +212,23 @@ def register_menvora_tools(mcp: FastMCP) -> None:
     def manual_close(session: str) -> dict:
         """Close the session and summarize what was done."""
         return manual.close_session(session)
+
+    @mcp.tool()
+    def implant_chain(target: str, upload: str, field: str = "f") -> dict:
+        """Upload the PHP implant to an upload endpoint and prove code execution (L4)."""
+        import auto_chain as chain_mod
+
+        return chain_mod.deploy_implant(target, upload, field)
+
+    @mcp.tool()
+    def implant_build(key: str = "") -> dict:
+        """Build the PHP implant (all variants, polyglot, loader) and report detection metrics."""
+        return implant.build(key)
+
+    @mcp.tool()
+    def implant_lab(timeout: int = 300) -> dict:
+        """Run the hardened shared-hosting lab against the implant; returns PASS/FAIL."""
+        return implant.lab(timeout)
 
     @mcp.tool()
     def web_cve_lookup(cve: str) -> dict:

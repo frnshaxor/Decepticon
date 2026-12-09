@@ -22,6 +22,7 @@ import appsec  # noqa: E402
 import waf  # noqa: E402
 import auto_chain  # noqa: E402
 import recon_deep  # noqa: E402
+import implant  # noqa: E402
 import manual  # noqa: E402
 import oob  # noqa: E402
 import reconcile  # noqa: E402
@@ -46,6 +47,8 @@ TOOLS = {
     "summary": lambda a: reflect.main(a),
     "manual": lambda a: manual.open_session(a[0], a[1] if len(a) > 1 else ""),
     "manual_tools": lambda a: manual.tools(),
+    "implant": lambda a: implant.build(a[1]) if a and a[0] == "build" else implant.lab(),
+    "implant_chain": lambda a: auto_chain.deploy_implant(a[0], a[1], a[2] if len(a) > 2 else "f"),
     "web_cve_lookup": lambda a: web_cve.lookup(a[0]),
     "web_cve_catalog": lambda a: web_cve.catalog(a[0] if a else "", int(a[1]) if len(a) > 1 else 50),
     "web_cve_match": lambda a: web_cve.match(a[0], a[1] if len(a) > 1 else ""),

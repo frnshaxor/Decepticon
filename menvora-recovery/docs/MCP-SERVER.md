@@ -31,6 +31,7 @@ manual_open      manual_request   manual_shell    manual_payload
 manual_listener  manual_listener_poll  manual_listener_send  manual_listener_stop
 manual_note      manual_log       manual_close
 manual_tools     manual_run       privesc_enum
+implant_build    implant_lab      implant_chain
 ```
 
 ## Pipeline ofensif (taint -> reconcile -> oob -> reflect)
@@ -42,6 +43,11 @@ manual_tools     manual_run       privesc_enum
 | `oob_token/oob_poll/oob_list` | callback HTTP di `oob.franshaxor.web.id` untuk membuktikan blind SSRF/XXE/RCE |
 | `summarize_output/text` | kompres output tool, marker error/bukti dipertahankan |
 | `reflect_finding(finding)` | level bukti, keyakinan, alasan, langkah berikutnya |
+
+Workflow `web-exploitation` (recon -> fingerprint -> source-review ->
+prioritize -> waf-analysis -> exploit -> verify -> report) ada di
+`packages/decepticon/decepticon/workflows/catalog/web-exploitation/WORKFLOW.md`
+dan tervalidasi oleh `WorkflowSnapshot.from_source`.
 
 Alur manual (seperti `appsec_*`, tapi untuk eksekusi): `manual_open` →
 `manual_request`/`manual_shell`/`manual_payload`/`manual_listener` → `manual_close`.
