@@ -82,12 +82,16 @@ def register_menvora_tools(mcp: FastMCP) -> None:
     @mcp.tool()
     def recon_deep(url: str, depth: int = 2) -> dict:
         """Deep host recon: tech, crawl, JS endpoints, params, sensitive paths."""
-        return recon_deep.run(url, depth)
+        import recon_deep as recon_mod
+
+        return recon_mod.run(url, depth)
 
     @mcp.tool()
     def cve_fit(host: str) -> dict:
         """Match recon fingerprint of a host against the local CVE index."""
-        return recon_deep.cve_fit(host)
+        import recon_deep as recon_mod
+
+        return recon_mod.cve_fit(host)
 
     @mcp.tool()
     def appsec_discover(url: str) -> dict:
